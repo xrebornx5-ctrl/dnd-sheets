@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sheets">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<title>Character Sheets</title>
+<style>
+:root{
+  --bg:#121116; --panel:#1b1a21; --panel2:#26252e; --line:#302e39; --text:#ecebf1; --muted:#9896a5;
+  --accent:#d4483b; --accent-soft:rgba(212,72,59,.16); --good:#47b37a; --bad:#e2574c; --gold:#e3a73f;
+  --radius:16px; --navh:62px;
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+[data-theme=light]{
+  --bg:#f2f0eb; --panel:#ffffff; --panel2:#f1efea; --line:#e1ddd4; --text:#1c1a20; --muted:#6c6874;
+  --accent:#c23b2f; --accent-soft:rgba(194,59,47,.1);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:100vh}
+body.noscroll{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px} /* stops iOS zoom-on-focus */
+button{cursor:pointer;-webkit-user-select:none;user-select:none;background:none;border:0;padding:0}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.muted{color:var(--muted)} .small{font-size:13px}
+
+/* ---------- Header ---------- */
+#chrome{position:sticky;top:0;z-index:30;background:var(--bg);padding-top:var(--sat);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:6px;padding:8px 12px 4px;max-width:1200px;margin:0 auto}
+.who{flex:1;min-width:0;text-align:left;padding:6px 8px;border-radius:12px;display:flex;flex-direction:column}
+.who:active{background:var(--panel2)}
+.who-name{font-size:19px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who-name::after{content:" ▾";font-size:12px;color:var(--muted);font-weight:400}
+.who-sub{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ibtn{min-width:44px;height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;color:var(--text)}
+.ibtn:hover{background:var(--panel2)} .ibtn:active{background:var(--line)}
+.ibtn.mode{background:var(--panel2);font-size:14px;font-weight:650}
+.ibtn.mode.play{background:var(--accent-soft);color:var(--accent)}
+.ibtn.danger{color:var(--bad)}
+.vitals{display:flex;gap:6px;padding:4px 12px 10px;max-width:1200px;margin:0 auto}
+.v{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+button.v:active{background:var(--panel2)}
+.v.hp{flex:2.1;align-items:stretch;padding:6px 10px}
+.vl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650}
+.vv{font-size:20px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
+.vv.sm{font-size:16px}
+.v.hp .top{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
+.v.hp .vv small{font-size:13px;color:var(--muted);font-weight:600}
+.temp{font-style:normal;color:var(--gold);font-size:13px;font-weight:700;margin-left:3px}
+.hpbar{display:block;height:5px;border-radius:3px;background:var(--panel2);overflow:hidden;margin-top:4px}
+.hpbar.big{height:8px;margin:6px 0 12px}
+.hpfill{display:block;height:100%;background:var(--good);border-radius:3px;transition:width .25s}
+.hpfill.mid{background:var(--gold)} .hpfill.low{background:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px;max-width:1200px;margin:0 auto;cursor:pointer}
+.chip{font-size:12.5px;font-weight:650;padding:4px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+.chip.gold{background:rgba(227,167,63,.16);color:var(--gold)}
+.tabs{display:flex;gap:4px;padding:0 12px 8px;max-width:1200px;margin:0 auto}
+.tab{flex:1;min-height:40px;border-radius:10px;font-weight:650;color:var(--muted);font-size:14.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.tab svg{display:none}
+.tab.on{background:var(--panel2);color:var(--text)}
+
+/* ---------- Layout ---------- */
+#view{max-width:1200px;margin:0 auto;padding:12px 12px 40px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.card h3{margin:0 0 10px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:22px}
+.card h3 small{text-transform:none;letter-spacing:0;font-weight:400;font-size:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.span2{grid-column:span 2}
+.mt{margin-top:12px}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld>span{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.03em}
+.f{width:100%;min-width:0;background:var(--panel2);border:1.5px solid transparent;border-radius:10px;padding:9px 10px;outline:none;min-height:42px}
+.f:focus{border-color:var(--accent)}
+.f[readonly],select.f:disabled{background:transparent;border-color:transparent;padding-left:2px;opacity:1;color:var(--text)}
+body.locked .f[readonly]{pointer-events:none}
+select.f:disabled{-webkit-appearance:none;appearance:none}
+.f.bare{background:transparent;padding:6px 4px;min-height:36px;font-weight:600}
+.f.bare:focus{background:var(--panel2)}
+textarea.f{resize:none;line-height:1.45;min-height:64px;display:block}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:40px;font-size:14.5px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--accent);margin:0}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:9px 14px;min-height:44px;font-weight:650;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--text)}
+.btn:active{filter:brightness(1.15)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.good{background:rgba(71,179,122,.15);border-color:rgba(71,179,122,.35);color:var(--good)}
+.btn.bad{background:rgba(226,87,76,.14);border-color:rgba(226,87,76,.35);color:var(--bad)}
+.btn.small{min-height:36px;padding:6px 11px;font-size:14px}
+.btn.block{width:100%}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btnrow .btn{flex:1}
+body.locked .edit-only{display:none!important}
+.play-only{display:none} body.locked .play-only{display:block}
+
+/* ---------- Rows ---------- */
+.row{display:flex;align-items:center;gap:8px;min-height:44px;padding:2px 4px;border-radius:10px}
+.row.tap{cursor:pointer} .row.tap:active{background:var(--panel2)}
+.rname{flex:1;min-width:0}
+.rname small{color:var(--muted);font-size:11.5px;margin-left:6px;letter-spacing:.04em}
+.bonus{min-width:48px;text-align:center;font-weight:750;background:var(--panel2);border-radius:9px;padding:6px 8px;font-variant-numeric:tabular-nums}
+.dotbtn{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:50%}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--muted);display:block}
+.dot.on{background:var(--accent);border-color:var(--accent)}
+.dot.exp{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 2.5px var(--panel),0 0 0 4.5px var(--accent)}
+.sep{height:1px;background:var(--line);margin:6px 0}
+
+/* abilities: each ability is a block holding its save + skills */
+.abwrap{column-width:330px;column-gap:12px;margin-top:12px}
+.abwrap>.card{display:inline-block;width:100%;margin:0 0 12px;break-inside:avoid;-webkit-column-break-inside:avoid}
+.abhead{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.abtitle{flex:1;min-width:0;display:flex;flex-direction:column}
+.abtitle b{font-size:18px;line-height:1.2}
+.abil-name{font-size:11.5px;font-weight:750;letter-spacing:.12em;color:var(--accent)}
+.abscore{display:flex;flex-direction:column;align-items:center;gap:2px}
+.abscore>span{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650}
+.abscore .f{width:58px;text-align:center;min-height:40px;padding:4px;font-weight:700;font-size:18px}
+.abscore .f[readonly]{padding:4px;text-align:center}
+.abil-mod{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:70px;min-height:58px;border-radius:13px;background:var(--accent-soft);color:var(--text);font-variant-numeric:tabular-nums}
+.abil-mod small{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.abil-mod span{font-size:26px;font-weight:800;line-height:1.05}
+.abil-mod:active{filter:brightness(1.3)}
+.saverow .rname{font-weight:650}
+.rnote{display:block;font-size:12px;font-weight:600;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adj{width:36px;height:36px;border-radius:9px;background:var(--panel2);color:var(--muted);font-weight:700;font-size:17px;flex:none}
+.adj:active{background:var(--line)}
+.bonus.boosted,.counter b.boosted,.abil-mod.boosted span{color:var(--gold)}
+.brk>div{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:50px;border-bottom:1px solid var(--line)}
+.brk>div>span:first-child{display:flex;flex-direction:column}
+.brk small{font-size:12px;color:var(--muted)}
+.brk b{font-size:18px;font-variant-numeric:tabular-nums}
+.brk .counter b{min-width:44px}
+.brk .tot{border-bottom:0}
+.brk .tot b{font-size:28px}
+.abskills{border-top:1px dashed var(--line);margin-top:2px;padding-top:2px}
+/* spell points */
+.spctr{justify-content:center;gap:18px}
+.spctr .mini{width:48px;height:48px;font-size:24px;border-radius:12px}
+.spbig{display:flex;align-items:baseline;gap:6px;min-width:110px;justify-content:center}
+.spbig b{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.spbig span{font-size:18px;color:var(--muted);font-weight:650}
+.spcast{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.spcast .btn{flex-direction:column;gap:0;padding:6px 4px;min-height:50px}
+.spcast .btn small{font-size:11.5px;color:var(--muted);font-weight:600}
+.btn:disabled{opacity:.35;cursor:default}
+.passives{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.passives div{background:var(--panel2);border-radius:12px;padding:8px 4px}
+.passives b{display:block;font-size:22px}
+.passives span{font-size:12px;color:var(--muted)}
+
+/* HP */
+.hpbig{display:flex;align-items:baseline;gap:8px}
+.hpbig b{font-size:44px;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.hpbig>span{font-size:20px;color:var(--muted);font-weight:650}
+.hpbig .temp{font-size:16px}
+.hpctl{display:grid;grid-template-columns:1.15fr 1fr 1fr .8fr;gap:8px}
+.hpctl .f{text-align:center;font-weight:700}
+.quick{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;letter-spacing:.04em}
+.tag.bad{background:rgba(226,87,76,.18);color:var(--bad)}
+
+/* pips */
+.pips{display:flex;flex-wrap:wrap;gap:2px;align-items:center}
+.pipb{width:34px;height:34px;display:grid;place-items:center;border-radius:50%}
+.pip{width:22px;height:22px;border-radius:50%;border:2.5px solid var(--accent);background:var(--accent);display:block;transition:background .12s}
+.pip.empty{background:transparent;opacity:.55}
+.pip.good{border-color:var(--good);background:var(--good)} .pip.bad{border-color:var(--bad);background:var(--bad)}
+.pip.good.empty,.pip.bad.empty{background:transparent}
+.slotrow{display:flex;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--line);padding:2px 0}
+.slotrow:last-child{border-bottom:0}
+.slv{width:46px;font-weight:700;font-size:14px;color:var(--muted);flex:none}
+.stepper{margin-left:auto;display:flex;align-items:center;gap:4px;flex:none}
+.stepper b{min-width:22px;text-align:center;font-variant-numeric:tabular-nums}
+.mini{width:34px;height:34px;border-radius:9px;background:var(--panel2);font-weight:700;font-size:18px;display:grid;place-items:center}
+.counter{display:flex;align-items:center;gap:6px}
+.counter b{font-size:20px;min-width:64px;text-align:center;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:4px}
+.seg button{flex:1;min-height:38px;border-radius:9px;background:var(--panel2);font-weight:700}
+.seg button.on{background:var(--accent);color:#fff}
+.conds{display:flex;flex-wrap:wrap;gap:6px}
+.cond{padding:8px 12px;border-radius:99px;background:var(--panel2);font-size:14px;font-weight:600;color:var(--muted);min-height:38px}
+.cond.on{background:var(--accent);color:#fff}
+.insp{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:12px;background:var(--panel2);font-weight:650;min-height:48px}
+.insp.on{background:rgba(227,167,63,.18);color:var(--gold)}
+.insp .star{font-size:20px}
+.dsgrid{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 10px}
+.dsgrid>span{font-size:13px;color:var(--muted);font-weight:600}
+
+/* list items */
+.item{border-bottom:1px solid var(--line)}
+.item:last-of-type{border-bottom:0}
+.item .row{padding:4px 0}
+.grow{flex:1;min-width:0}
+.iname{font-weight:650;padding:6px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.isub{font-size:12.5px;color:var(--muted);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.isub:empty{display:none}
+.pill{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;min-height:44px;border-radius:10px;background:var(--panel2);padding:3px 8px;font-weight:750;font-variant-numeric:tabular-nums;flex:none;max-width:110px}
+.pill small{font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:650}
+.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pill:active,.bonus:active{background:var(--line)}
+.chev{width:38px;height:44px;display:grid;place-items:center;color:var(--muted);flex:none;border-radius:10px}
+.chev svg{transition:transform .15s}
+.item.open .chev svg{transform:rotate(180deg)}
+.details{padding:4px 0 14px;display:flex;flex-direction:column;gap:10px}
+.desc{white-space:pre-wrap;padding:2px 4px;font-size:14.5px}
+.qty{width:64px;flex:none}
+.qty .f{text-align:center;padding:6px 4px;min-height:38px}
+.lvlhead{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:12px 0 2px}
+.lvlhead:first-child{margin-top:0}
+.flags{font-size:11px;font-weight:750;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 4px;margin-left:4px}
+.addrow{display:flex;gap:8px;margin-top:10px}
+.none{color:var(--muted);text-align:center;padding:14px 6px;font-size:14px}
+.coins{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.coins .fld>span{text-align:center}
+.coins .f{text-align:center;padding:8px 2px}
+.filter{display:flex;background:var(--panel2);border-radius:9px;padding:2px}
+.filter button{padding:5px 10px;border-radius:7px;font-size:12.5px;font-weight:650;color:var(--muted);text-transform:none;letter-spacing:0}
+.filter button.on{background:var(--panel);color:var(--text)}
+.bigstat{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;margin-top:10px}
+.bigstat>*{background:var(--panel2);border-radius:12px;padding:8px}
+.bigstat b{display:block;font-size:24px}
+.bigstat span{font-size:12px;color:var(--muted)}
+
+/* story tab */
+.story{display:flex;flex-direction:column;gap:12px;max-width:1000px;margin:0 auto}
+.ssec{padding:0;overflow:hidden}
+.shead{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 10px 12px 16px;min-height:58px;color:var(--text)}
+.shead:active{background:var(--panel2)}
+.shead b{font-size:16px}
+.shead svg{color:var(--muted);transition:transform .15s}
+.ssec.open .shead svg{transform:rotate(180deg)}
+.sstar{margin-left:8px;font-size:11px;background:var(--accent-soft);color:var(--accent);padding:2px 8px;border-radius:99px;font-weight:700;white-space:nowrap}
+.sprog{font-size:12.5px;font-weight:700;color:var(--muted);background:var(--panel2);padding:3px 9px;border-radius:99px;font-variant-numeric:tabular-nums;flex:none}
+.sprog.full{color:var(--good)}
+.sbody{padding:0 16px 18px;display:flex;flex-direction:column;gap:14px}
+.sintro{font-size:13.5px;color:var(--muted);margin:0;line-height:1.45}
+.sintro b{color:var(--text)}
+.slines{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.stexts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:16px}
+.sfld>span{font-size:14.5px;color:var(--text);font-weight:650;letter-spacing:0}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.35;margin-bottom:2px}
+.linkb,.newb{font-style:normal;font-size:9.5px;font-weight:750;letter-spacing:.06em;text-transform:uppercase;margin-left:6px;padding:1px 6px;border-radius:5px;vertical-align:1px}
+.linkb{background:rgba(71,179,122,.15);color:var(--good)}
+.newb{background:rgba(227,167,63,.16);color:var(--gold)}
+.sbar{display:flex;align-items:center;gap:10px;margin:14px 0 10px}
+.sbar .hpbar{flex:1;margin:0;height:7px}
+.checks{display:flex;flex-direction:column}
+.checks .chk{align-items:flex-start;min-height:0;padding:7px 0;line-height:1.35}
+.checks .chk input{margin-top:1px;flex:none}
+
+/* ---------- Modal ---------- */
+#modal{position:fixed;inset:0;z-index:60;display:none}
+#modal.show{display:block}
+.mback{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.msheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 24px));max-height:calc(100% - 40px);
+  background:var(--panel);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 6px 18px}
+.mhead h2{margin:0;font-size:18px}
+.mbody{padding:6px 18px 18px;overflow:auto;-webkit-overflow-scrolling:touch}
+.clist{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.crow{display:flex;align-items:center;gap:2px;background:var(--panel2);border-radius:12px;padding:2px 4px 2px 2px;border:1.5px solid transparent}
+.crow.cur{border-color:var(--accent)}
+.cmain{flex:1;min-width:0;text-align:left;padding:8px 10px;display:flex;flex-direction:column}
+.cmain small{color:var(--muted)}
+.menu{display:flex;flex-direction:column;gap:6px}
+.menu .btn{justify-content:flex-start}
+.dicegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dicegrid .btn{min-height:54px;font-size:17px}
+.log{margin-top:14px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.log div{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;background:var(--panel2);border-radius:8px}
+.log b{font-variant-numeric:tabular-nums}
+.help p,.help li{line-height:1.5}
+.help ol{padding-left:20px}
+.code{width:100%;min-height:140px;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+
+/* ---------- Toast ---------- */
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:80;
+  width:min(380px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;
+  box-shadow:0 10px 40px rgba(0,0,0,.4);transition:opacity .18s,transform .18s}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.roll{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px}
+.roll .rl{font-weight:700}
+.roll .rt{grid-row:span 3;font-size:44px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1}
+.roll .rd{font-size:13px;color:var(--muted)}
+.roll .rad{font-size:13px;color:var(--muted);display:flex;gap:10px}
+.roll .rad b{color:var(--text)}
+.roll.crit .rt{color:var(--gold)} .roll.fumble .rt{color:var(--bad)}
+
+/* ---------- Phone layout ---------- */
+@media (max-width:760px){
+  .cols{grid-template-columns:1fr}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:1px solid var(--line);
+    padding:4px 4px calc(4px + var(--sab));gap:0;max-width:none}
+  .tab{min-height:var(--navh);font-size:11px;border-radius:12px}
+  .tab svg{display:block;width:22px;height:22px}
+  .tab.on{background:none;color:var(--accent)}
+  #view{padding-bottom:calc(var(--navh) + var(--sab) + 30px)}
+  #toast{bottom:calc(var(--navh) + var(--sab) + 16px)}
+  .ilbl{display:none}
+  .ibtn.mode{padding:0 10px}
+  .msheet{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-height:88%;border-radius:20px 20px 0 0;padding-bottom:var(--sab)}
+}
+@media (max-width:360px){ .vv{font-size:17px} .hpctl{grid-template-columns:1fr 1fr} }
+</style>
+</head>
+<body>
+<div id="chrome"></div>
+<main id="view"></main>
+<div id="modal"></div>
+<div id="toast"></div>
+<input type="file" id="fileIn" hidden>
+
+<script>
+'use strict';
+/* =========================================================
+   Data & constants
+   ========================================================= */
+const STORE = 'dndsheets.v1';
+const ABIL = ['str','dex','con','int','wis','cha'];
+const ABIL_NAME = {str:'Strength',dex:'Dexterity',con:'Constitution',int:'Intelligence',wis:'Wisdom',cha:'Charisma'};
+const SKILLS = [
+  ['acrobatics','Acrobatics','dex'],['animal','Animal Handling','wis'],['arcana','Arcana','int'],['athletics','Athletics','str'],
+  ['deception','Deception','cha'],['history','History','int'],['insight','Insight','wis'],['intimidation','Intimidation','cha'],
+  ['investigation','Investigation','int'],['medicine','Medicine','wis'],['nature','Nature','int'],['perception','Perception','wis'],
+  ['performance','Performance','cha'],['persuasion','Persuasion','cha'],['religion','Religion','int'],['sleight','Sleight of Hand','dex'],
+  ['stealth','Stealth','dex'],['survival','Survival','wis']];
+const SK = Object.fromEntries(SKILLS.map(([k,n,a])=>[k,{n,a}]));
+const CONDITIONS = ['blinded','charmed','deafened','frightened','grappled','incapacitated','invisible','paralyzed','petrified','poisoned','prone','restrained','stunned','unconscious'];
+const LVNAME = ['Cantrips','1st level','2nd level','3rd level','4th level','5th level','6th level','7th level','8th level','9th level'];
+const ORD = ['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th'];
+const RECHARGE = [['','—'],['short','Short rest'],['long','Long rest'],['dawn','Dawn']];
+
+/* ---------- Story tab: built from the character creation template ----------
+   Field options: line = one-line box · link = shares data with the main sheet · added = not in the original template */
+const F = (k, label, hint='', o={}) => ({k, label, hint, ...o});
+const STRESS = ['They receive exactly what they want, but someone else pays the price.','Their closest friend lies to protect them.','An enemy sincerely asks for help.',
+  'They are publicly humiliated.','They have ten minutes with someone they lost.','They must choose between duty and love.','They are given power with no immediate consequences.',
+  'They fail at the skill that usually defines them.','Someone accurately calls out their biggest flaw.','They meet a person who resembles their younger self.',
+  'They can get revenge, but only by becoming cruel.','They are forced to ask for help.'];
+const CHECKLIST = ['I can explain this character in one or two sentences.','They want something specific enough to drive choices.','Something meaningful prevents them from getting it easily.',
+  'They have at least one flaw that can cause consequences.','They have strengths that make them capable and enjoyable to play.','They have at least one important relationship.',
+  'Their backstory affects who they are now.','They can make choices instead of only reacting to the plot.','Their voice or behavior is distinguishable from other characters.',
+  'They have something to lose.','They can be wrong.','They can change, reveal new layers, or surprise people without feeling random.',
+  'For D&D: they have a reason to adventure.','For D&D: they have a reason to cooperate with the party.','For D&D: their concept leaves room for other players to matter.'];
+const STORY = [
+  {id:'core', title:'1. Character Core', star:true, intro:'The highest-value questions. If you only fill in one section, make it this one.', fields:[
+    F('want','What do they want?','Their conscious goal. What are they trying to obtain, protect, change, prove, escape, or become?'),
+    F('need','What do they need?','The deeper lesson, truth, or emotional change they may not recognize yet.'),
+    F('obstacle','What stands in their way?','External opposition, internal fear, social pressure, obligation, rival, villain, circumstance, or cost.'),
+    F('fear','What are they afraid of?','What outcome, truth, memory, loss, humiliation, or kind of person do they fear?'),
+    F('contradiction','What contradiction makes them human?','e.g. brave but terrified of abandonment; kind but vindictive when betrayed.'),
+    F('care','Why should we care about them?','What makes the party want to root for, understand, fear, admire, or protect them?'),
+    F('goalShort','Short-term goal','Something they could achieve in the next few sessions.', {added:true}),
+    F('goalLong','Long-term goal','Where they hope to be by the end of the campaign.', {added:true})]},
+  {id:'identity', title:'2. Identity & Basics', intro:'The facts. Fields marked SHEET are shared with the main sheet.', fields:[
+    F('fullName','Full name','',{line:true}), F('alias','Nickname / alias','',{line:true}), F('pronouns','Pronouns','',{line:true}),
+    F('age','Age','',{line:true}), F('birthday','Birthday','',{line:true}), F('race','Species / ancestry','',{line:true, link:'race'}),
+    F('culture','Culture / homeland','',{line:true}), F('occupation','Occupation / role','',{line:true}), F('home','Current home','',{line:true}),
+    F('faction','Affiliation / faction / guild','',{line:true}),
+    F('nameMeaning','Name meaning / naming notes','Origin, symbolism, family significance, title, or why they chose an alias.')]},
+  {id:'look', title:'3. Appearance & Presence', intro:'Focus on memorable signals rather than cataloging every trait.', fields:[
+    F('height','Height / build','',{line:true}), F('hair','Hair','',{line:true}), F('eyes','Eyes','',{line:true}),
+    F('skin','Skin / complexion','',{line:true}), F('voice','Voice','',{line:true}), F('clothing','Typical clothing','',{line:true}),
+    F('appearance','Overall look','A quick picture of them in a sentence or two.', {link:'appearance'}),
+    F('distinctive','Distinctive features','Scars, tattoos, prosthetics, jewelry, magical traits, horns, posture, scent, expressions…'),
+    F('bodyLang','Body language','How do they stand, sit, make eye contact, enter rooms, or handle nervous energy?'),
+    F('firstImp','First impression','What does a stranger assume about them within thirty seconds?'),
+    F('reality','Reality behind the first impression','What is misleading or incomplete about that first impression?')]},
+  {id:'personality', title:'4. Personality', fields:[
+    F('personality','Three defining traits','Pick traits that affect decisions, not just adjectives.', {link:'personality'}),
+    F('strengths','Strengths','Emotional, social, intellectual, moral, practical, or physical.'),
+    F('flaws','Flaws','Flaws that create consequences, not cosmetic imperfections.', {link:'flaws'}),
+    F('values','Values','What principles, people, traditions, ideals, or causes matter most?'),
+    F('peeves','Pet peeves','Small things that reliably get under their skin.'),
+    F('joys','Comforts / joys','Food, hobbies, people, rituals, places, music, jokes, objects…'),
+    F('stress','Stress response','Fight, flight, freeze, joke, withdraw, micromanage, become reckless…')]},
+  {id:'beliefs', title:'5. Beliefs, Morality & Boundaries', fields:[
+    F('worldview','Worldview','What do they believe about people, power, justice, love, fate, society, or survival?'),
+    F('moralLine','Moral line','What will they refuse to do, even if it costs them?'),
+    F('compromise','Compromise point','What could make them break their own rules?'),
+    F('guilt','Guilt / regret','What do they wish they had done differently?'),
+    F('pride','Pride','What are they quietly or openly proud of?'),
+    F('bias','Bias / blind spot','What do they misunderstand because of upbringing, fear, privilege, pain, or loyalty?')]},
+  {id:'backstory', title:'6. Backstory', intro:'Backstory matters most when it explains present-day behavior or creates future story hooks.', fields:[
+    F('childhood','Childhood / upbringing','Who raised them? What felt normal? What did they lack? What did they learn early?'),
+    F('formative','Formative event','One event that significantly shaped their beliefs or behavior.'),
+    F('success','Biggest success','A moment that taught them what they are capable of.'),
+    F('failure','Biggest failure','A moment that still affects their choices.'),
+    F('whyNow','Why are they here now?','What pushed them into the campaign, party, city, or mission?'),
+    F('hook','Unresolved backstory hook','A person, promise, debt, mystery, enemy, lost place, or question that can return.'),
+    F('backstory','Full backstory (optional)','The whole story in your own words.', {link:'backstory'})]},
+  {id:'relationships', title:'7. Relationships', fields:[
+    F('important','Most important person','Who matters most, and why?'),
+    F('family','Family / found family','Who counts as family? What is loving, strained, absent, or unresolved?'),
+    F('friend','Closest friend / ally','What do they trust this person with that they hide from others?'),
+    F('rival','Rival / enemy','Why does this conflict matter personally?'),
+    F('romance','Romantic history / interest','Optional. What attracts them? What scares them about commitment?'),
+    F('pattern','Relationship pattern','Do they cling, avoid, protect, test loyalty, overgive, compete, control, or keep distance?')]},
+  {id:'voice', title:'8. Voice, Dialogue & Habits', fields:[
+    F('speech','Speech style','Formal or casual? Terse or long-winded? Slang, accent, metaphors, swearing?'),
+    F('phrases','Repeated phrases / verbal habits','Subtle recurring language often feels more natural than a catchphrase.'),
+    F('humor','Humor','Dry, playful, dark, absurd, teasing, awkward, none…'),
+    F('lying','Lying style','Too much detail, no eye contact, perfectly calm, changes the subject, or refuses to lie?'),
+    F('habits','Habits / mannerisms','Fidgets, rituals, checking exits, humming, pacing, cleaning gear…'),
+    F('sampleLine','Sample line','One sentence that immediately sounds like this character.')]},
+  {id:'secrets', title:'9. Secrets & Inner Conflict', fields:[
+    F('publicSelf','Public self','Who do they try to appear to be?'),
+    F('privateSelf','Private self','Who are they when they feel safe or unobserved?'),
+    F('secret','Secret','What do they hide? Why would discovery matter? Who already knows?'),
+    F('lie','Lie they believe','A false belief about themselves or the world that shapes bad choices.'),
+    F('truth','Truth they resist','What would force them to change if they truly accepted it?'),
+    F('trigger','Trigger / soft spot','A subject, person, memory, or need that bypasses their normal defenses.')]},
+  {id:'competence', title:'10. Competence & Weaknesses', fields:[
+    F('excellent','What are they excellent at?','A few things that make them useful, impressive, or dangerous.'),
+    F('bad','What are they bad at?','Practical limitations create better scenes than broad incompetence.'),
+    F('overrate','What do they think they are better at than they really are?','Confidence can be inaccurate.'),
+    F('underrate','What do they underestimate about themselves?','A strength they have not recognized or accepted.'),
+    F('method','Signature method','How do they usually solve problems: force, charm, planning, deception, research, magic, money…?'),
+    F('methodFails','When their usual method fails…','This is often where characterization gets interesting.')]},
+  {id:'arc', title:'11. Character Arc', fields:[
+    F('startState','Starting state','Emotionally and practically, who are they at the beginning?'),
+    F('pressure','Pressure that changes them','What kind of conflict repeatedly challenges their worldview?'),
+    F('turning','Possible turning point','What choice, revelation, loss, victory, or relationship could force change?'),
+    F('endState','Possible ending state','Who could they become if they grow? Who if they fail?'),
+    F('ending','A satisfying end','If they died or retired, what would make it feel meaningful?', {added:true}),
+    F('castRole','Role in the party','Leader, heart, foil, skeptic, comic relief, moral center, wildcard, mentor, outsider…'),
+    F('bringsOut','What do they bring out in others?','Which traits, conflicts, or choices appear because this character is present?')]},
+  {id:'dnd', title:'12. D&D Layer', intro:'Fields marked SHEET are the same as on your main sheet.', fields:[
+    F('campaign','Campaign / setting','',{line:true}), F('cls','Class','',{line:true, link:'cls'}), F('subclass','Subclass','',{line:true, link:'subclass'}),
+    F('level','Level','',{line:true, link:'level', num:true}), F('background','Background','',{line:true, link:'background'}),
+    F('alignment','Alignment','',{line:true, link:'alignment'}), F('deity','Deity / patron / oath','',{line:true}),
+    F('role','Primary ability / combat role','',{line:true}),
+    F('powerOrigin','Where does their power come from?','How did they learn their class abilities: a teacher, a pact, a god, raw talent, desperation?', {added:true}),
+    F('whyAdventure','Why do they adventure?','Money, duty, curiosity, revenge, escape, faith, protection, recognition, survival…'),
+    F('whyStay','Why do they stay with the party?','A reason to cooperate even when personalities clash.'),
+    F('mechanics','Mechanical choices as character','How do features, spells, feats, weapons, or ability scores reflect who they are?'),
+    F('trinket','Keepsake / trinket','A small object they carry that has a story behind it.', {added:true})]},
+  {id:'table', title:'13. Bonds, Hooks & Table Play', fields:[
+    F('bonds','Bond','A person, place, organization, ideal, object, or promise they care about.', {link:'bonds'}),
+    F('ideals','Ideal','A principle that can guide difficult choices.', {link:'ideals'}),
+    F('flawPlay','Flaw that can matter in play','Something that complicates a scene without constantly sabotaging the group.'),
+    F('hook1','DM hook 1: someone from the past','',{line:true}), F('hook2','DM hook 2: an unresolved problem','',{line:true}),
+    F('hook3','DM hook 3: something they desperately want','',{line:true}),
+    F('party','Party connections','At least one reason to trust, admire, owe, worry about, or be curious about another party member.'),
+    F('boundary','Roleplay boundary','What would be out of character, even if it is mechanically optimal?'),
+    F('comfort','Table comfort (session zero)','Topics you want the DM to avoid or keep off-screen.', {added:true})]},
+  {id:'stress', title:'14. Stress Tests', intro:'Discover the character through choices instead of biography. Write a line or two on how they would react.', fields:[
+    ...STRESS.map((s,i) => F('st'+i, s, '')),
+    F('stBest','Which prompt produced the most interesting response, and why?',''),
+    F('stLearned','What did you learn that was not already in the biography?','')]},
+  {id:'check', title:'15. Quality Checklist', intro:'A character does not need every box checked, but these are useful warning lights.', checks:true, fields:[
+    F('discoveries','Notes / new discoveries','Characters get clearer after scenes and sessions. Add things here when something clicks.')]},
+];
+const STORY_KEYS = ['concept','promise','remember', ...STORY.flatMap(s => s.fields.filter(f => !f.link).map(f => f.k))];
+const NPC_FIELDS = [['want','Immediate want','What do they want from the scene or from you?'],['trait','Memorable trait','One strong behavior, look, attitude, or habit.'],
+  ['resource','Useful info / resource','What can they provide?'],['complication','Complication','What makes dealing with them harder than expected?'],
+  ['connection','Connection','Who or what ties them to the wider story?'],['voice','Voice line','One sample sentence.'],
+  ['notes','Notes','Where you met, what happened, what you owe each other…']];
+const newNpc = () => ({name:'', role:'', ...Object.fromEntries(NPC_FIELDS.map(([k]) => [k,'']))});
+
+const newAttack = () => ({name:'',abil:'str',prof:true,hitMisc:'',dice:'1d6',dmgMod:true,type:'',notes:''});
+const newSpell  = (level=1) => ({name:'',level,prepared:true,conc:false,ritual:false,info:'',desc:''});
+const newItem   = () => ({name:'',qty:1,weight:'',notes:'',equipped:false});
+const newFeature= () => ({name:'',source:'',max:0,used:0,recharge:'long',desc:''});
+function newChar(){
+  return {
+    id: uid(), updated: Date.now(),
+    name:'New Hero', cls:'', subclass:'', level:1, race:'', background:'', alignment:'', xp:'',
+    abilities:{str:10,dex:10,con:10,int:10,wis:10,cha:10},
+    saves:{str:false,dex:false,con:false,int:false,wis:false,cha:false},
+    skills:Object.fromEntries(SKILLS.map(([k])=>[k,0])),
+    // extra bonuses from items, blessings, etc. — added to the total without touching ability scores
+    skillMisc:Object.fromEntries(SKILLS.map(([k])=>[k,0])), skillNote:Object.fromEntries(SKILLS.map(([k])=>[k,''])),
+    saveMisc:Object.fromEntries(ABIL.map(a=>[a,0])), saveNote:Object.fromEntries(ABIL.map(a=>[a,''])),
+    checkMisc:Object.fromEntries(ABIL.map(a=>[a,0])), checkNote:Object.fromEntries(ABIL.map(a=>[a,''])), initNote:'',
+    // Story tab (character creation template)
+    story:Object.fromEntries(STORY_KEYS.map(k=>[k,''])), storyChecks:Object.fromEntries(CHECKLIST.map((_,i)=>['q'+i,false])), npcs:[],
+    joat:false,
+    ac:10, initMisc:'', speed:30,
+    hp:{max:10,cur:10,temp:0}, hitDie:'d8', hdUsed:0,
+    death:{s:0,f:0}, insp:false, exhaustion:0, conditions:[],
+    attacks:[],
+    spellAbil:'', conc:'',
+    slots:Array.from({length:9},()=>({max:0,used:0})),
+    pact:{max:0,used:0,level:1},
+    spellPts:{max:0,used:0},
+    spells:[],
+    coins:{cp:0,sp:0,ep:0,gp:0,pp:0}, items:[],
+    features:[], profs:'',
+    appearance:'', personality:'', ideals:'', bonds:'', flaws:'', backstory:'', notes:''
+  };
+}
+
+/* ---------- helpers ---------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const num = v => { const n = parseInt(v,10); return isNaN(n) ? 0 : n; };
+const flt = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const clamp = (n,a,b) => Math.max(a, Math.min(b,n));
+const fmt = n => (n >= 0 ? '+' : '−') + Math.abs(n);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const isTouch = matchMedia('(pointer:coarse)').matches;
+function rnd(d){ const a = new Uint32Array(1); crypto.getRandomValues(a); return (a[0] % d) + 1; }
+
+function getPath(o, path){ return path.split('.').reduce((x,k)=>x==null?x:x[k], o); }
+function setPath(o, path, v){ const ks = path.split('.'); const last = ks.pop(); const t = ks.reduce((x,k)=>x[k], o); t[last] = v; }
+
+/* ---------- rules math ---------- */
+const mod = s => Math.floor((num(s) - 10) / 2);
+const pbOf = c => Math.ceil(clamp(num(c.level) || 1, 1, 20) / 4) + 1;
+const modOf = (c,a) => a === 'spell' ? (c.spellAbil ? mod(c.abilities[c.spellAbil]) : 0) : (ABIL.includes(a) ? mod(c.abilities[a]) : 0);
+const saveProfB = (c,a) => c.saves[a] ? pbOf(c) : 0;
+const saveB = (c,a) => mod(c.abilities[a]) + saveProfB(c,a) + num(c.saveMisc[a]);
+function skillProfB(c,k){ const p = num(c.skills[k]), pb = pbOf(c); return p===2 ? 2*pb : p===1 ? pb : (c.joat ? Math.floor(pb/2) : 0); }
+const skillB = (c,k) => mod(c.abilities[SK[k].a]) + skillProfB(c,k) + num(c.skillMisc[k]);
+const initB = c => mod(c.abilities.dex) + num(c.initMisc);
+const checkB = (c,a) => mod(c.abilities[a]) + num(c.checkMisc[a]);
+const atkHit = (c,a) => modOf(c,a.abil) + (a.prof ? pbOf(c) : 0) + num(a.hitMisc);
+function dmgExpr(c,a){
+  const d = String(a.dice||'').trim(), m = a.dmgMod ? modOf(c,a.abil) : 0;
+  if(!d) return m ? String(m) : '';
+  return m ? d + (m > 0 ? '+' : '-') + Math.abs(m) : d;
+}
+const spellDC = c => c.spellAbil ? 8 + pbOf(c) + mod(c.abilities[c.spellAbil]) : null;
+const spellAtk = c => c.spellAbil ? pbOf(c) + mod(c.abilities[c.spellAbil]) : null;
+const hpPct = c => c.hp.max > 0 ? clamp(Math.round(100 * c.hp.cur / c.hp.max), 0, 100) : 0;
+const hpCls = p => p <= 25 ? 'low' : p <= 50 ? 'mid' : '';
+const weightOf = c => Math.round(c.items.reduce((s,i)=>s + flt(i.weight) * (num(i.qty)||0), 0) * 100) / 100;
+const summary = c => [`Level ${num(c.level)||1}`, c.race, [c.cls, c.subclass && `(${c.subclass})`].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+
+/* =========================================================
+   Storage
+   ========================================================= */
+function merge(base, src){
+  if(!src || typeof src !== 'object' || Array.isArray(src)) return base;
+  for(const k in base){
+    if(!(k in src)) continue;
+    const b = base[k], s = src[k];
+    if(b && typeof b === 'object' && !Array.isArray(b)) base[k] = merge(b, s);
+    else if(Array.isArray(b)) base[k] = Array.isArray(s) ? s : b;
+    else if(typeof b === 'number') base[k] = typeof s === 'number' ? s : num(s);
+    else if(typeof b === 'boolean') base[k] = !!s;
+    else base[k] = s == null ? '' : String(s);
+  }
+  return base;
+}
+function normalize(raw){
+  const c = merge(newChar(), raw);
+  c.attacks  = c.attacks.map(x => merge(newAttack(), x));
+  c.spells   = c.spells.map(x => merge(newSpell(), x));
+  c.items    = c.items.map(x => merge(newItem(), x));
+  c.features = c.features.map(x => merge(newFeature(), x));
+  c.npcs     = c.npcs.map(x => merge(newNpc(), x));
+  c.slots    = Array.from({length:9}, (_,i) => merge({max:0,used:0}, c.slots[i]));
+  c.conditions = c.conditions.filter(x => CONDITIONS.includes(x));
+  if(!c.id) c.id = uid();
+  return c;
+}
+let storageOK = true;
+function load(){
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(STORE)); } catch(e){ storageOK = false; }
+  if(!d || typeof d !== 'object' || !d.chars) d = {chars:{}, order:[], cur:null};
+  d.locked = !!d.locked;
+  d.theme = d.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  d.tab = d.tab || 'stats';
+  for(const id of Object.keys(d.chars)){ d.chars[id] = normalize(d.chars[id]); if(d.chars[id].id !== id){ d.chars[d.chars[id].id] = d.chars[id]; delete d.chars[id]; } }
+  d.order = (d.order||[]).filter(id => d.chars[id]);
+  Object.keys(d.chars).forEach(id => { if(!d.order.includes(id)) d.order.push(id); });
+  if(!d.order.length){ const ch = newChar(); d.chars[ch.id] = ch; d.order.push(ch.id); }
+  if(!d.chars[d.cur]) d.cur = d.order[0];
+  return d;
+}
+let saveT;
+function scheduleSave(){ clearTimeout(saveT); saveT = setTimeout(saveNow, 250); }
+function saveNow(){
+  clearTimeout(saveT);
+  try { localStorage.setItem(STORE, JSON.stringify(db)); }
+  catch(e){ toast('⚠️ Could not save on this device. Export a backup from the character menu!', 7000); }
+}
+function touch(){ C().updated = Date.now(); scheduleSave(); }
+addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') saveNow(); });
+
+let db = load();
+const ui = { open:new Set(), spellFilter:'all', log:[], story:new Set(['core']) };
+const C = () => db.chars[db.cur];
+
+/* =========================================================
+   Icons
+   ========================================================= */
+const ICON = {
+  lock:'<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
+  edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
+  dice:'<svg viewBox="0 0 24 24"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 7.5l4.6 7.8H7.4z"/></svg>',
+  menu:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
+  share:'<svg viewBox="0 0 24 24"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  copy:'<svg viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>',
+  trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  chev:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  stats:'<svg viewBox="0 0 24 24"><path d="M12 3l8 4v6c0 4.5-3.5 7.5-8 8-4.5-.5-8-3.5-8-8V7z"/></svg>',
+  combat:'<svg viewBox="0 0 24 24"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/></svg>',
+  spells:'<svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5 13.8 11.3 12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.5 12h-11z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>',
+  features:'<svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z"/></svg>',
+  notes:'<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>',
+  story:'<svg viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h14"/><path d="M9 7h7M9 11h5"/></svg>',
+};
+const TABS = [['stats','Stats'],['combat','Combat'],['spells','Spells'],['gear','Gear'],['features','Features'],['notes','Notes'],['story','Story']];
+
+/* =========================================================
+   Form helpers
+   ========================================================= */
+const locked = o => o.lock !== false && db.locked;
+function inp(path, val, o={}){
+  return `<input class="f ${o.ic||''}" data-path="${path}" value="${esc(val)}"${o.num ? ' data-num inputmode="numeric" pattern="[0-9]*"' : ''}${o.dec ? ' inputmode="decimal"' : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${locked(o) ? ' readonly tabindex="-1"' : ''} autocomplete="off" spellcheck="false">`;
+}
+const field = (label, path, val, o={}) => `<label class="fld ${o.cls||''}"><span>${label}</span>${inp(path, val, o)}</label>`;
+function area(path, val, o={}){
+  return `<textarea class="f" data-path="${path}" rows="${o.rows||2}"${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${locked(o) ? ' readonly' : ''}>${esc(val)}</textarea>`;
+}
+function sel(path, val, opts, o={}){
+  return `<select class="f" data-path="${path}"${o.num ? ' data-num' : ''}${locked(o) ? ' disabled' : ''}>${opts.map(([v,l]) => `<option value="${esc(v)}"${String(v)===String(val) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+}
+const selField = (label, path, val, opts, o={}) => `<label class="fld ${o.cls||''}"><span>${label}</span>${sel(path, val, opts, o)}</label>`;
+const chk = (path, val, label, o={}) => `<label class="chk"><input type="checkbox" data-path="${path}"${val ? ' checked' : ''}${locked(o) ? ' disabled' : ''}><span>${label}</span></label>`;
+function pips(path, max, used){
+  let h = '';
+  for(let i = 0; i < max; i++){
+    const avail = i < max - used;
+    h += `<button class="pipb" data-act="pip" data-path="${path}" data-max="${max}" data-filled="${avail?1:0}" aria-label="${avail?'Use':'Restore'}"><span class="pip ${avail?'':'empty'}"></span></button>`;
+  }
+  return h;
+}
+const abilOpts = (extra=[]) => [...extra, ...ABIL.map(a => [a, a.toUpperCase()])];
+
+/* =========================================================
+   Header (character, vitals, tabs)
+   ========================================================= */
+function chromeHTML(c){
+  const p = hpPct(c);
+  const chips = [
+    c.hp.cur <= 0 && c.hp.max > 0 ? `<span class="chip">Down — death saves</span>` : '',
+    c.conc ? `<span class="chip gold">Concentrating: ${esc(c.conc)}</span>` : '',
+    c.exhaustion > 0 ? `<span class="chip">Exhaustion ${c.exhaustion}</span>` : '',
+    ...c.conditions.map(k => `<span class="chip">${cap(k)}</span>`)
+  ].join('');
+  return `
+  <div class="bar">
+    <button class="who" data-act="chars" title="Switch / manage characters">
+      <span class="who-name" data-d="name">${esc(c.name || 'Unnamed')}</span>
+      <span class="who-sub" data-d="summary">${esc(summary(c))}</span>
+    </button>
+    <button class="ibtn mode ${db.locked?'play':''}" data-act="lock" title="${db.locked ? 'Play mode: sheet layout is locked so you can\'t change it by accident. Tap to edit.' : 'Edit mode: everything is editable. Tap to lock for play.'}">
+      ${db.locked ? ICON.lock : ICON.edit}<span class="ilbl">${db.locked ? 'Play mode' : 'Edit mode'}</span></button>
+    <button class="ibtn" data-act="dice" title="Dice roller">${ICON.dice}</button>
+    <button class="ibtn" data-act="menu" title="Menu">${ICON.menu}</button>
+  </div>
+  <div class="vitals">
+    <button class="v hp" data-act="hp" title="Damage / heal">
+      <span class="top"><span class="vl">HP</span><span class="vv"><span data-d="hpcur">${c.hp.cur}</span><small>/<span data-d="hpmax">${c.hp.max}</span></small><em class="temp" data-d="hptemp">${c.hp.temp > 0 ? '+'+c.hp.temp : ''}</em></span></span>
+      <span class="hpbar"><i class="hpfill ${hpCls(p)}" style="width:${p}%"></i></span>
+    </button>
+    <div class="v"><span class="vl">AC</span><span class="vv" data-d="ac">${num(c.ac)}</span></div>
+    <button class="v" data-act="roll" data-kind="init" title="Roll initiative"><span class="vl">Init</span><span class="vv" data-d="init">${fmt(initB(c))}</span></button>
+    <div class="v"><span class="vl">Speed</span><span class="vv sm" data-d="speed">${num(c.speed)} ft</span></div>
+    <div class="v"><span class="vl">Prof</span><span class="vv" data-d="pb">${fmt(pbOf(c))}</span></div>
+  </div>
+  ${chips ? `<div class="chips" data-act="tab" data-k="combat">${chips}</div>` : ''}
+  <nav class="tabs">${TABS.map(([k,l]) => `<button class="tab ${db.tab===k?'on':''}" data-act="tab" data-k="${k}">${ICON[k]}<span>${l}</span></button>`).join('')}</nav>`;
+}
+
+/* =========================================================
+   Views
+   ========================================================= */
+function vStats(c){
+  // shows "+2 · Belt of Dwarvenkind" under the name when an extra bonus is set
+  const extra = (misc, note) => (misc || note) ? `<span class="rnote">${misc ? fmt(misc) : ''}${misc && note ? ' · ' : ''}${esc(note)}</span>` : '';
+  const adj = (kind, k, label) => `<button class="adj edit-only" data-act="bonus" data-kind="${kind}" data-k="${k}" title="Add a bonus to ${label}" aria-label="Add a bonus to ${label}">±</button>`;
+  const skillRow = ([k,n]) => {
+    const p = num(c.skills[k]), misc = num(c.skillMisc[k]);
+    return `<div class="row tap" data-act="roll" data-kind="skill" data-k="${k}">
+      <button class="dotbtn" data-act="skill" data-k="${k}" title="Not proficient → proficient → expertise"><span class="dot ${p===1?'on':p===2?'exp':''}"></span></button>
+      <span class="rname">${n}${extra(misc, c.skillNote[k])}</span>
+      ${adj('skill', k, n)}
+      <span class="bonus ${misc?'boosted':''}" data-d="skill.${k}">${fmt(skillB(c,k))}</span></div>`;
+  };
+  const block = a => {
+    const sk = SKILLS.filter(s => s[2] === a);
+    return `<div class="card ablock">
+      <div class="abhead">
+        <div class="abtitle"><span class="abil-name">${a.toUpperCase()}</span><b>${ABIL_NAME[a]}</b>${extra(num(c.checkMisc[a]), c.checkNote[a])}</div>
+        <label class="abscore"><span>Score</span>${inp('abilities.'+a, c.abilities[a], {num:true})}</label>
+        ${adj('check', a, ABIL_NAME[a] + ' checks')}
+        <button class="abil-mod ${num(c.checkMisc[a])?'boosted':''}" data-act="roll" data-kind="abil" data-k="${a}" title="Roll a ${ABIL_NAME[a]} check"><small>Check</small><span data-d="chk.${a}">${fmt(checkB(c,a))}</span></button>
+      </div>
+      <div class="row tap saverow" data-act="roll" data-kind="save" data-k="${a}">
+        <button class="dotbtn" data-act="save" data-k="${a}" title="Toggle save proficiency"><span class="dot ${c.saves[a]?'on':''}"></span></button>
+        <span class="rname">Saving throw${extra(num(c.saveMisc[a]), c.saveNote[a])}</span>
+        ${adj('save', a, ABIL_NAME[a] + ' saves')}
+        <span class="bonus ${num(c.saveMisc[a])?'boosted':''}" data-d="save.${a}">${fmt(saveB(c,a))}</span></div>
+      ${sk.length ? `<div class="abskills">${sk.map(skillRow).join('')}</div>` : ''}
+    </div>`;
+  };
+  return `<div class="cols"><div class="col">
+    <div class="card"><h3>Character</h3>
+      <div class="g2">
+        ${field('Name','name',c.name,{cls:'span2'})}
+        ${field('Class','cls',c.cls,{ph:'Fighter'})}
+        ${field('Level','level',c.level,{num:true})}
+        ${field('Species / Race','race',c.race,{ph:'Human'})}
+        ${field('Subclass','subclass',c.subclass,{ph:'Champion'})}
+      </div>
+    </div>
+  </div><div class="col">
+    <div class="card"><h3>Passive Senses</h3>
+      <div class="passives">
+        <div><b data-d="pp">${10+skillB(c,'perception')}</b><span>Perception</span></div>
+        <div><b data-d="pi">${10+skillB(c,'insight')}</b><span>Insight</span></div>
+        <div><b data-d="pv">${10+skillB(c,'investigation')}</b><span>Investigation</span></div>
+      </div>
+      <p class="muted small" style="margin:12px 0 0">Tap any bonus to roll it.<span class="edit-only" style="display:inline"> Tap a dot to change proficiency: ○ none → ● proficient → ◉ expertise (skills).</span></p>
+      <div class="edit-only">${chk('joat', c.joat, 'Jack of All Trades (half proficiency on other skills)')}</div>
+    </div>
+  </div></div>
+  <div class="abwrap">${ABIL.map(block).join('')}</div>`;
+}
+
+function hpBlock(c, inModal){
+  const p = hpPct(c);
+  return `${inModal ? '' : `<h3>Hit Points ${c.hp.cur <= 0 && c.hp.max > 0 ? '<span class="tag bad">DOWN</span>' : ''}</h3>`}
+    <div class="hpbig"><b data-d="hpcur">${c.hp.cur}</b><span>/ <span data-d="hpmax">${c.hp.max}</span></span><em class="temp" data-d="hptempL">${c.hp.temp > 0 ? '+'+c.hp.temp+' temp' : ''}</em></div>
+    <span class="hpbar big"><i class="hpfill ${hpCls(p)}" style="width:${p}%"></i></span>
+    <div class="hpctl">
+      <input class="f amt" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="HP" autocomplete="off" aria-label="Amount">
+      <button class="btn bad" data-act="hpapply" data-k="dmg">Damage</button>
+      <button class="btn good" data-act="hpapply" data-k="heal">Heal</button>
+      <button class="btn" data-act="hpapply" data-k="temp">Temp</button>
+    </div>
+    ${inModal ? `<div class="quick">${[-10,-5,-1,1,5,10].map(n => `<button class="btn small ${n<0?'bad':'good'}" data-act="hpq" data-n="${n}">${n>0?'+':'−'}${Math.abs(n)}</button>`).join('')}</div>`
+      : `<div class="g3 mt">${field('Current','hp.cur',c.hp.cur,{num:true,lock:false})}${field('Max','hp.max',c.hp.max,{num:true})}${field('Temp','hp.temp',c.hp.temp,{num:true,lock:false})}</div>`}`;
+}
+
+function atkRow(c, a, i){
+  const open = ui.open.has('atk'+i);
+  const dmg = dmgExpr(c,a);
+  return `<div class="item ${open?'open':''}">
+    <div class="row">
+      <div class="grow">${db.locked ? `<div class="iname">${esc(a.name||'Attack')}</div>` : inp(`attacks.${i}.name`, a.name, {ph:'Attack name', ic:'bare'})}
+        <div class="isub">${esc([a.type, a.notes.split('\n')[0]].filter(Boolean).join(' · '))}</div></div>
+      <button class="pill" data-act="roll" data-kind="atk" data-i="${i}"><small>Hit</small><span data-d="hit.${i}">${fmt(atkHit(c,a))}</span></button>
+      <button class="pill" data-act="roll" data-kind="dmg" data-i="${i}"><small>Dmg</small><span data-d="dmg.${i}">${esc(dmg||'—')}</span></button>
+      <button class="chev" data-act="open" data-k="atk${i}" aria-label="Details">${ICON.chev}</button>
+    </div>
+    ${open ? `<div class="details">
+      <div class="g2">
+        ${selField('Ability','attacks.'+i+'.abil',a.abil,abilOpts([['spell','Spellcasting'],['','None']]))}
+        ${field('Extra to-hit','attacks.'+i+'.hitMisc',a.hitMisc,{ph:'0 (e.g. +1 weapon)'})}
+        ${field('Damage dice','attacks.'+i+'.dice',a.dice,{ph:'1d8'})}
+        ${field('Damage type','attacks.'+i+'.type',a.type,{ph:'slashing'})}
+      </div>
+      <div class="btnrow">${chk('attacks.'+i+'.prof',a.prof,'Proficient')}${chk('attacks.'+i+'.dmgMod',a.dmgMod,'Add ability mod to damage')}</div>
+      ${area('attacks.'+i+'.notes',a.notes,{ph:'Notes (range, properties…)',lock:false})}
+      <div class="btnrow"><button class="btn small" data-act="roll" data-kind="crit" data-i="${i}">Roll crit damage</button>
+        <button class="btn small bad edit-only" data-act="del" data-k="attacks" data-i="${i}">${ICON.trash} Delete</button></div>
+    </div>` : ''}
+  </div>`;
+}
+
+function vCombat(c){
+  const ds = k => [0,1,2].map(i => `<button class="pipb" data-act="ds" data-k="${k}" data-i="${i}"><span class="pip ${k==='f'?'bad':'good'} ${c.death[k] > i ? '' : 'empty'}"></span></button>`).join('');
+  const lvl = clamp(num(c.level)||1, 1, 20);
+  return `<div class="cols"><div class="col">
+    <div class="card">${hpBlock(c)}</div>
+    <div class="card"><h3>Defense & Movement</h3>
+      <div class="g3">${field('Armor Class','ac',c.ac,{num:true})}${field('Speed (ft)','speed',c.speed,{num:true})}
+        <div class="fld"><span>Initiative</span><div class="row" style="padding:0;min-height:42px;gap:6px">
+          <button class="bonus ${num(c.initMisc)?'boosted':''}" data-act="roll" data-kind="init" title="Roll initiative" data-d="init">${fmt(initB(c))}</button>
+          <button class="adj edit-only" data-act="bonus" data-kind="init" title="Add a bonus to initiative" aria-label="Add a bonus to initiative">±</button></div></div></div>
+      ${(num(c.initMisc) || c.initNote) ? `<span class="rnote" style="margin-top:8px">Initiative ${num(c.initMisc) ? fmt(num(c.initMisc)) : ''}${num(c.initMisc) && c.initNote ? ' · ' : ''}${esc(c.initNote)}</span>` : ''}
+    </div>
+    <div class="card"><h3>Status</h3>
+      <button class="insp ${c.insp?'on':''}" data-act="insp"><span class="star">${c.insp?'★':'☆'}</span> Heroic Inspiration ${c.insp?'— ready!':''}</button>
+      <div class="sep" style="margin:12px 0"></div>
+      <div class="dsgrid"><span>Death save successes</span><div class="pips">${ds('s')}</div><span>Death save failures</span><div class="pips">${ds('f')}</div></div>
+      <div class="sep" style="margin:12px 0"></div>
+      <div class="fld"><span>Exhaustion</span><div class="seg">${[0,1,2,3,4,5,6].map(n => `<button class="${c.exhaustion===n?'on':''}" data-act="exh" data-n="${n}">${n}</button>`).join('')}</div></div>
+      <div class="fld mt"><span>Conditions</span><div class="conds">${CONDITIONS.map(k => `<button class="cond ${c.conditions.includes(k)?'on':''}" data-act="cond" data-k="${k}">${cap(k)}</button>`).join('')}</div></div>
+    </div>
+  </div><div class="col">
+    <div class="card"><h3>Attacks <small>tap Hit / Dmg to roll</small></h3>
+      ${c.attacks.length ? c.attacks.map((a,i) => atkRow(c,a,i)).join('') : `<div class="none">No attacks yet.<span class="play-only">Switch to Edit mode to add some.</span></div>`}
+      <div class="addrow edit-only"><button class="btn small block" data-act="add" data-k="attacks">${ICON.plus} Add attack</button></div>
+    </div>
+    <div class="card"><h3>Hit Dice <small>${lvl - num(c.hdUsed) < 0 ? 0 : lvl - num(c.hdUsed)} of ${lvl} left</small></h3>
+      <div class="row">
+        <div class="pips grow">${pips('hdUsed', lvl, clamp(num(c.hdUsed),0,lvl))}</div>
+        <div style="width:84px">${sel('hitDie', c.hitDie, ['d6','d8','d10','d12'].map(d => [d,d]))}</div>
+      </div>
+      <button class="btn block mt" data-act="spendHD">Spend a hit die &amp; heal (${esc(c.hitDie)} ${fmt(mod(c.abilities.con))})</button>
+    </div>
+    <div class="card"><h3>Rest</h3>
+      <div class="btnrow"><button class="btn" data-act="rest" data-k="short">☕ Short rest</button><button class="btn" data-act="rest" data-k="long">🌙 Long rest</button></div>
+    </div>
+  </div></div>`;
+}
+
+function spellRow(c, s, i){
+  const open = ui.open.has('sp'+i), lv = num(s.level);
+  const flags = (s.conc ? '<span class="flags">C</span>' : '') + (s.ritual ? '<span class="flags">R</span>' : '');
+  return `<div class="item ${open?'open':''}">
+    <div class="row">
+      ${lv > 0 ? `<button class="dotbtn" data-act="prep" data-i="${i}" title="Prepared"><span class="dot ${s.prepared?'on':''}"></span></button>` : '<span style="width:34px;flex:none;text-align:center" class="muted">•</span>'}
+      <div class="grow">${db.locked ? `<div class="iname">${esc(s.name||'Spell')}${flags}</div>` : inp(`spells.${i}.name`, s.name, {ph:'Spell name', ic:'bare'})}
+        <div class="isub">${db.locked ? esc(s.info) : esc(s.info) + (flags ? ' ' + flags : '')}</div></div>
+      ${s.conc ? `<button class="btn small" data-act="concOn" data-i="${i}" title="Start concentrating on this spell">Conc.</button>` : ''}
+      <button class="chev" data-act="open" data-k="sp${i}" aria-label="Details">${ICON.chev}</button>
+    </div>
+    ${open ? `<div class="details">
+      <div class="g2">
+        ${selField('Level','spells.'+i+'.level',lv,LVNAME.map((n,l) => [l, l ? ORD[l] : 'Cantrip']),{num:true})}
+        ${field('Quick info','spells.'+i+'.info',s.info,{ph:'1 action · 60 ft · V,S'})}
+      </div>
+      <div class="btnrow">${chk('spells.'+i+'.conc',s.conc,'Concentration')}${chk('spells.'+i+'.ritual',s.ritual,'Ritual')}</div>
+      ${db.locked ? (s.desc ? `<div class="desc">${esc(s.desc)}</div>` : '') : area('spells.'+i+'.desc', s.desc, {ph:'What the spell does…', rows:3})}
+      <div class="btnrow edit-only"><button class="btn small bad" data-act="del" data-k="spells" data-i="${i}">${ICON.trash} Delete spell</button></div>
+    </div>` : ''}
+  </div>`;
+}
+
+const SP_COST = [0,2,3,5,6,7,9,10,11,13]; // DMG spell point variant: cost by spell level
+function spellPtsCard(c){
+  const max = num(c.spellPts.max), used = clamp(num(c.spellPts.used), 0, max), left = max - used;
+  if(db.locked && !max) return '';
+  const pct = max ? Math.round(100 * left / max) : 0;
+  return `<div class="card"><h3>Spell Points <small>if your table uses them</small></h3>
+    ${max ? `
+      <div class="counter spctr">
+        <button class="mini" data-act="step" data-path="spellPts.used" data-delta="1" data-max="${max}" aria-label="Spend 1 point">−</button>
+        <div class="spbig"><b>${left}</b><span>/ ${max}</span></div>
+        <button class="mini" data-act="step" data-path="spellPts.used" data-delta="-1" aria-label="Regain 1 point">+</button>
+      </div>
+      <span class="hpbar big"><i class="hpfill" style="width:${pct}%;background:var(--accent)"></i></span>
+      <div class="fld"><span>Cast a spell — tap its level to spend the points</span>
+        <div class="spcast">${[1,2,3,4,5,6,7,8,9].map(l => `<button class="btn small" data-act="spCast" data-l="${l}"${SP_COST[l] > left ? ' disabled' : ''}><b>${ORD[l]}</b><small>${SP_COST[l]} pts</small></button>`).join('')}</div>
+      </div>`
+    : `<div class="none">Using spell points instead of slots? Set your maximum below.</div>`}
+    <div class="edit-only ${max ? 'mt' : ''}">${field('Max spell points','spellPts.max',c.spellPts.max,{num:true})}</div>
+  </div>`;
+}
+
+function vSpells(c){
+  const dc = spellDC(c), sa = spellAtk(c);
+  const all = c.spells.map((s,i) => ({s,i}));
+  let listHTML = '';
+  for(let l = 0; l <= 9; l++){
+    const g = all.filter(x => num(x.s.level) === l && (ui.spellFilter === 'all' || l === 0 || x.s.prepared));
+    if(!g.length) continue;
+    listHTML += `<div class="lvlhead">${LVNAME[l]}${l && c.slots[l-1].max ? ` <span class="muted">· ${c.slots[l-1].max - c.slots[l-1].used}/${c.slots[l-1].max} slots</span>` : ''}</div>` + g.map(x => spellRow(c, x.s, x.i)).join('');
+  }
+  const slotRows = c.slots.map((s,i) => (db.locked && !s.max) ? '' : `
+    <div class="slotrow"><span class="slv">${ORD[i+1]}</span>
+      <div class="pips grow">${pips('slots.'+i+'.used', s.max, s.used) || '<span class="muted small">—</span>'}</div>
+      <span class="stepper edit-only"><button class="mini" data-act="step" data-path="slots.${i}.max" data-delta="-1">−</button><b>${s.max}</b><button class="mini" data-act="step" data-path="slots.${i}.max" data-delta="1" data-max="9">+</button></span>
+    </div>`).join('');
+  const pactRow = (db.locked && !c.pact.max) ? '' : `
+    <div class="slotrow"><span class="slv">Pact</span>
+      <div class="pips grow">${pips('pact.used', c.pact.max, c.pact.used) || '<span class="muted small">— warlock only</span>'}</div>
+      <span class="stepper edit-only"><button class="mini" data-act="step" data-path="pact.max" data-delta="-1">−</button><b>${c.pact.max}</b><button class="mini" data-act="step" data-path="pact.max" data-delta="1" data-max="4">+</button></span>
+    </div>
+    ${c.pact.max ? `<div class="row"><span class="muted small grow">Pact slot level (recharges on short rest)</span><div style="width:90px">${sel('pact.level', c.pact.level, [1,2,3,4,5].map(n => [n, ORD[n]]), {num:true})}</div></div>` : ''}`;
+  return `<div class="cols"><div class="col">
+    <div class="card"><h3>Spellcasting</h3>
+      ${selField('Spellcasting ability','spellAbil',c.spellAbil,[['','None'],...ABIL.map(a => [a, ABIL_NAME[a]])])}
+      <div class="bigstat">
+        <div><b data-d="dc">${dc ?? '—'}</b><span>Save DC</span></div>
+        <button data-act="roll" data-kind="satk"><b data-d="satk">${sa == null ? '—' : fmt(sa)}</b><span>Spell attack (tap to roll)</span></button>
+      </div>
+      <div class="fld mt"><span>Concentrating on</span>
+        <div class="row" style="padding:0">${inp('conc', c.conc, {ph:'Nothing', lock:false})}${c.conc ? `<button class="btn small" data-act="concOff">End</button>` : ''}</div></div>
+    </div>
+    <div class="card"><h3>Spell Slots <small>tap a gem to use / restore</small></h3>
+      ${slotRows || '<div class="none">No spell slots. Switch to Edit mode to set them up.</div>'}
+      ${pactRow}
+    </div>
+    ${spellPtsCard(c)}
+  </div><div class="col">
+    <div class="card"><h3>Spells
+      <span class="filter"><button class="${ui.spellFilter==='all'?'on':''}" data-act="sfilter" data-k="all">All</button><button class="${ui.spellFilter==='prep'?'on':''}" data-act="sfilter" data-k="prep">Prepared</button></span></h3>
+      ${listHTML || `<div class="none">${c.spells.length ? 'No prepared spells.' : 'No spells yet.'}</div>`}
+      <div class="addrow edit-only">
+        <div style="width:130px">${sel('', 1, LVNAME.map((n,l) => [l, l ? ORD[l]+' level' : 'Cantrip']), {lock:false}).replace('data-path=""','id="newSpellLvl"')}</div>
+        <button class="btn small" style="flex:1" data-act="add" data-k="spells">${ICON.plus} Add spell</button>
+      </div>
+    </div>
+  </div></div>`;
+}
+
+function itemRow(c, it, i){
+  const open = ui.open.has('it'+i);
+  return `<div class="item ${open?'open':''}">
+    <div class="row">
+      <div class="grow">${db.locked ? `<div class="iname">${esc(it.name||'Item')}${it.equipped ? ' <span class="flags">E</span>' : ''}</div>` : inp(`items.${i}.name`, it.name, {ph:'Item name', ic:'bare'})}
+        <div class="isub">${esc(it.notes.split('\n')[0])}</div></div>
+      <div class="qty">${inp(`items.${i}.qty`, it.qty, {num:true, lock:false})}</div>
+      <button class="chev" data-act="open" data-k="it${i}" aria-label="Details">${ICON.chev}</button>
+    </div>
+    ${open ? `<div class="details">
+      <div class="g2">${field('Weight each (lb)','items.'+i+'.weight',it.weight,{dec:true,ph:'0'})}<div class="fld"><span>&nbsp;</span>${chk('items.'+i+'.equipped',it.equipped,'Equipped / attuned',{lock:false})}</div></div>
+      ${area('items.'+i+'.notes',it.notes,{ph:'Notes',lock:false})}
+      <div class="btnrow edit-only"><button class="btn small bad" data-act="del" data-k="items" data-i="${i}">${ICON.trash} Delete item</button></div>
+    </div>` : ''}
+  </div>`;
+}
+
+function vGear(c){
+  const cap = num(c.abilities.str) * 15;
+  return `<div class="cols"><div class="col">
+    <div class="card"><h3>Coins</h3>
+      <div class="coins">${['cp','sp','ep','gp','pp'].map(k => field(k.toUpperCase(), 'coins.'+k, c.coins[k], {num:true, lock:false})).join('')}</div>
+    </div>
+    <div class="card"><h3>Carrying</h3>
+      <div class="bigstat" style="margin-top:0"><div><b data-d="weight">${weightOf(c)}</b><span>lb carried</span></div><div><b data-d="cap">${cap}</b><span>lb capacity (STR × 15)</span></div></div>
+    </div>
+  </div><div class="col">
+    <div class="card"><h3>Inventory <small>Qty</small></h3>
+      ${c.items.length ? c.items.map((it,i) => itemRow(c,it,i)).join('') : '<div class="none">Your pack is empty.</div>'}
+      <div class="addrow"><button class="btn small block" data-act="add" data-k="items">${ICON.plus} Add item</button></div>
+    </div>
+  </div></div>`;
+}
+
+function featRow(c, f, i){
+  const open = ui.open.has('ft'+i), max = num(f.max), used = clamp(num(f.used), 0, max);
+  const rc = RECHARGE.find(r => r[0] === f.recharge);
+  let uses = '';
+  if(max > 0){
+    uses = max <= 10
+      ? `<div class="row" style="min-height:36px"><div class="pips grow">${pips('features.'+i+'.used', max, used)}</div><span class="muted small">${rc && rc[0] ? rc[1] : ''}</span></div>`
+      : `<div class="row"><div class="counter grow"><button class="mini" data-act="step" data-path="features.${i}.used" data-delta="1" data-maxpath="features.${i}.max">−</button><b>${max-used} / ${max}</b><button class="mini" data-act="step" data-path="features.${i}.used" data-delta="-1">+</button></div><span class="muted small">${rc && rc[0] ? rc[1] : ''}</span></div>`;
+  }
+  return `<div class="item ${open?'open':''}">
+    <div class="row">
+      <div class="grow">${db.locked ? `<div class="iname">${esc(f.name||'Feature')}</div>` : inp(`features.${i}.name`, f.name, {ph:'Feature or trait', ic:'bare'})}
+        <div class="isub">${esc(f.source)}</div></div>
+      <button class="chev" data-act="open" data-k="ft${i}" aria-label="Details">${ICON.chev}</button>
+    </div>
+    ${uses}
+    ${open ? `<div class="details">
+      <div class="g3">${field('Source','features.'+i+'.source',f.source,{ph:'Class, race…'})}${field('Max uses','features.'+i+'.max',f.max,{num:true})}${selField('Recharge','features.'+i+'.recharge',f.recharge,RECHARGE)}</div>
+      ${db.locked ? (f.desc ? `<div class="desc">${esc(f.desc)}</div>` : '<div class="muted small">No description.</div>') : area('features.'+i+'.desc', f.desc, {ph:'Description', rows:3})}
+      <div class="btnrow edit-only"><button class="btn small bad" data-act="del" data-k="features" data-i="${i}">${ICON.trash} Delete</button></div>
+    </div>` : ''}
+  </div>`;
+}
+
+function vFeatures(c){
+  return `<div class="cols"><div class="col">
+    <div class="card"><h3>Features, Traits & Resources <small>set Max uses to track them</small></h3>
+      ${c.features.length ? c.features.map((f,i) => featRow(c,f,i)).join('') : '<div class="none">No features yet. Add class features, racial traits, feats — anything with uses like Rage, Ki, or Channel Divinity.</div>'}
+      <div class="addrow edit-only"><button class="btn small block" data-act="add" data-k="features">${ICON.plus} Add feature</button></div>
+    </div>
+  </div><div class="col">
+    <div class="card"><h3>Proficiencies & Languages</h3>${area('profs', c.profs, {ph:'Armor, weapons, tools, languages…', rows:4})}</div>
+  </div></div>`;
+}
+
+function vNotes(c){
+  const t = (label, k, rows=2, ph='') => `<label class="fld"><span>${label}</span>${area(k, c[k], {rows, ph, lock:false})}</label>`;
+  return `<div class="cols"><div class="col">
+    <div class="card"><h3>Session Notes</h3>${area('notes', c.notes, {rows:10, ph:'NPCs, quests, loot, clues…', lock:false})}</div>
+  </div><div class="col">
+    <div class="card"><h3>Background</h3>
+      <div class="g2">${field('Background','background',c.background,{lock:false})}${field('Alignment','alignment',c.alignment,{lock:false})}${field('Experience','xp',c.xp,{lock:false})}</div>
+      <div class="col mt" style="gap:10px">
+        ${t('Personality traits','personality')}${t('Ideals','ideals')}${t('Bonds','bonds')}${t('Flaws','flaws')}
+      </div>
+      <button class="btn small block mt" data-act="tab" data-k="story">${ICON.story} Backstory, appearance &amp; more on the Story tab</button>
+    </div>
+  </div></div>`;
+}
+
+/* ---------- Story tab ---------- */
+const fPath = f => f.link || 'story.' + f.k;
+const filled = v => String(v ?? '').trim() !== '';
+function sectionProgress(c, s){
+  let done = s.fields.filter(f => filled(getPath(c, fPath(f)))).length, total = s.fields.length;
+  if(s.checks){ total += CHECKLIST.length; done += CHECKLIST.filter((_,i) => c.storyChecks['q'+i]).length; }
+  return {done, total};
+}
+function storyField(c, f){
+  const path = fPath(f), val = getPath(c, path);
+  const badge = f.link ? '<em class="linkb" title="Shared with your main sheet: editing it here changes it there too">sheet</em>'
+              : f.added ? '<em class="newb" title="Not in the original template">extra</em>' : '';
+  if(f.line) return `<label class="fld"><span>${f.label}${badge}</span>${inp(path, val, {lock:false, num:f.num})}</label>`;
+  return `<label class="fld sfld"><span>${esc(f.label)}${badge}</span>${f.hint ? `<small class="hint">${f.hint}</small>` : ''}${area(path, val, {lock:false})}</label>`;
+}
+function npcRow(n, i){
+  const open = ui.open.has('npc'+i);
+  return `<div class="item ${open?'open':''}">
+    <div class="row">
+      <div class="grow">${inp(`npcs.${i}.name`, n.name, {ph:'Name', ic:'bare', lock:false})}<div class="isub">${esc([n.role, n.trait.split('\n')[0]].filter(Boolean).join(' · '))}</div></div>
+      <button class="chev" data-act="open" data-k="npc${i}" aria-label="Details">${ICON.chev}</button>
+    </div>
+    ${open ? `<div class="details">
+      <label class="fld"><span>Role</span>${inp(`npcs.${i}.role`, n.role, {ph:'Innkeeper, rival, patron…', lock:false})}</label>
+      <div class="stexts">${NPC_FIELDS.map(([k,l,h]) => `<label class="fld sfld"><span>${l}</span><small class="hint">${h}</small>${area(`npcs.${i}.${k}`, n[k], {lock:false})}</label>`).join('')}</div>
+      <div class="btnrow"><button class="btn small bad" data-act="del" data-k="npcs" data-i="${i}">${ICON.trash} Delete NPC</button></div>
+    </div>` : ''}
+  </div>`;
+}
+function vStory(c){
+  let done = 0, total = 0;
+  STORY.forEach(s => { const p = sectionProgress(c, s); done += p.done; total += p.total; });
+  const pct = Math.round(100 * done / total);
+  const sections = STORY.map(s => {
+    const open = ui.story.has(s.id), p = sectionProgress(c, s);
+    const lines = s.fields.filter(f => f.line), texts = s.fields.filter(f => !f.line);
+    return `<div class="card ssec ${open?'open':''}">
+      <button class="shead" data-act="sopen" data-k="${s.id}">
+        <span class="grow"><b>${s.title}</b>${s.star ? '<span class="sstar">Start here</span>' : ''}</span>
+        <span class="sprog ${p.done===p.total?'full':''}">${p.done}/${p.total}</span>${ICON.chev}
+      </button>
+      ${open ? `<div class="sbody">
+        ${s.intro ? `<p class="sintro">${s.intro}</p>` : ''}
+        ${s.checks ? `<div class="checks">${CHECKLIST.map((q,i) => chk('storyChecks.q'+i, c.storyChecks['q'+i], q, {lock:false})).join('')}</div>` : ''}
+        ${lines.length ? `<div class="slines">${lines.map(f => storyField(c,f)).join('')}</div>` : ''}
+        ${texts.length ? `<div class="stexts">${texts.map(f => storyField(c,f)).join('')}</div>` : ''}
+      </div>` : ''}
+    </div>`;
+  }).join('');
+  const npcOpen = ui.story.has('npcs');
+  return `<div class="story">
+    <div class="card"><h3>Snapshot <small>your character at a glance</small></h3>
+      <div class="stexts">
+        <label class="fld sfld"><span>One-sentence concept</span><small class="hint">Who are they, what makes them interesting, and what problem or contradiction defines them?</small>${area('story.concept', c.story.concept, {lock:false})}</label>
+        <label class="fld sfld"><span>Character promise</span><small class="hint">What should the table always get when this character is present? e.g. reckless optimism, or icy competence hiding tenderness.</small>${area('story.promise', c.story.promise, {lock:false})}</label>
+        <label class="fld sfld"><span>Three things to remember when playing them</span><small class="hint">Your quick reminder at the table.</small>${area('story.remember', c.story.remember, {lock:false, rows:3})}</label>
+      </div>
+      <div class="sbar"><span class="hpbar"><i class="hpfill" style="width:${pct}%;background:var(--accent)"></i></span><span class="muted small">${done} of ${total} filled in</span></div>
+      <p class="sintro"><b>Best place to start:</b> you don't need to fill out everything. A strong character starts with a clear desire, a reason they can't easily get it, a meaningful flaw, and one important relationship. Add detail as the character lives.</p>
+    </div>
+    ${sections}
+    <div class="card ssec ${npcOpen?'open':''}">
+      <button class="shead" data-act="sopen" data-k="npcs"><span class="grow"><b>NPCs & People Met</b></span><span class="sprog">${c.npcs.length}</span>${ICON.chev}</button>
+      ${npcOpen ? `<div class="sbody">
+        <p class="sintro">Fast NPC formula: want + obstacle + memorable behavior + connection to something that matters.</p>
+        <div>${c.npcs.map((n,i) => npcRow(n,i)).join('') || '<div class="none">No NPCs yet.</div>'}</div>
+        <button class="btn small block" data-act="add" data-k="npcs">${ICON.plus} Add NPC</button>
+      </div>` : ''}
+    </div>
+  </div>`;
+}
+
+const VIEWS = {stats:vStats, combat:vCombat, spells:vSpells, gear:vGear, features:vFeatures, notes:vNotes, story:vStory};
+
+/* =========================================================
+   Rendering
+   ========================================================= */
+function grow(t){ t.style.height = 'auto'; t.style.height = (t.scrollHeight + 3) + 'px'; }
+function render(focusPath){
+  const c = C();
+  const ae = document.activeElement;
+  const keep = focusPath || (ae && ae.closest && ae.closest('#view') && ae.dataset.path);
+  let ss = null, se = null;
+  try { ss = ae.selectionStart; se = ae.selectionEnd; } catch(e){}
+  document.documentElement.dataset.theme = db.theme;
+  document.body.classList.toggle('locked', db.locked);
+  $('#chrome').innerHTML = chromeHTML(c);
+  $('#view').innerHTML = (VIEWS[db.tab] || vStats)(c);
+  $$('#view textarea').forEach(grow);
+  if(keep){
+    const el = $(`#view [data-path="${keep}"]`);
+    if(el && !el.readOnly){
+      el.focus({preventScroll: !focusPath});
+      if(focusPath) el.scrollIntoView({block:'center', behavior:'smooth'});
+      else if(ss != null) try { el.setSelectionRange(ss, se); } catch(e){}
+    }
+  }
+  document.title = (c.name || 'Character') + ' — Sheets';
+}
+function derive(c){
+  const d = {
+    name:c.name || 'Unnamed', summary:summary(c), pb:fmt(pbOf(c)), init:fmt(initB(c)), ac:num(c.ac), speed:num(c.speed)+' ft',
+    hpcur:c.hp.cur, hpmax:c.hp.max, hptemp:c.hp.temp > 0 ? '+'+c.hp.temp : '', hptempL:c.hp.temp > 0 ? '+'+c.hp.temp+' temp' : '',
+    pp:10+skillB(c,'perception'), pi:10+skillB(c,'insight'), pv:10+skillB(c,'investigation'),
+    dc:spellDC(c) ?? '—', satk:spellAtk(c) == null ? '—' : fmt(spellAtk(c)),
+    weight:weightOf(c), cap:num(c.abilities.str)*15
+  };
+  ABIL.forEach(a => { d['mod.'+a] = fmt(mod(c.abilities[a])); d['chk.'+a] = fmt(checkB(c,a)); d['save.'+a] = fmt(saveB(c,a)); });
+  SKILLS.forEach(([k]) => d['skill.'+k] = fmt(skillB(c,k)));
+  c.attacks.forEach((a,i) => { d['hit.'+i] = fmt(atkHit(c,a)); d['dmg.'+i] = dmgExpr(c,a) || '—'; });
+  return d;
+}
+function refreshDerived(){
+  const c = C(), d = derive(c), p = hpPct(c);
+  $$('[data-d]').forEach(el => { const k = el.dataset.d; if(k in d && el.textContent !== String(d[k])) el.textContent = d[k]; });
+  $$('.hpfill').forEach(el => { el.style.width = p + '%'; el.className = 'hpfill ' + hpCls(p); });
+}
+
+/* =========================================================
+   Dice
+   ========================================================= */
+function rollExpr(expr, crit){
+  const s = String(expr).replace(/\s+/g,'').toLowerCase().replace(/−/g,'-');
+  if(!s) return null;
+  const re = /([+-]?)(\d*)d(\d+)|([+-]?)(\d+)/g;
+  let m, total = 0, parts = [], last = 0;
+  while((m = re.exec(s))){
+    if(m.index !== last) return null;
+    last = re.lastIndex;
+    if(m[3]){
+      const sign = m[1] === '-' ? -1 : 1, d = +m[3];
+      let n = +(m[2] || 1); if(crit) n *= 2;
+      if(n < 1 || n > 100 || d < 1 || d > 1000) return null;
+      const rs = Array.from({length:n}, () => rnd(d));
+      total += sign * rs.reduce((a,b) => a+b, 0);
+      parts.push(`${sign<0?'− ':parts.length?'+ ':''}${n}d${d} [${rs.join(', ')}]`);
+    } else {
+      const sign = m[4] === '-' ? -1 : 1;
+      total += sign * +m[5];
+      parts.push(`${sign<0?'− ':parts.length?'+ ':''}${m[5]}`);
+    }
+  }
+  if(last !== s.length || !parts.length) return null;
+  return {total, detail:parts.join(' ')};
+}
+function logRoll(label, total){ ui.log.unshift({label, total, t:new Date()}); ui.log.length = Math.min(ui.log.length, 30); }
+function rollD20(label, bonus){
+  const a = rnd(20), b = rnd(20), tot = a + bonus;
+  const cls = a === 20 ? 'crit' : a === 1 ? 'fumble' : '';
+  logRoll(label, tot);
+  toast(`<div class="roll ${cls}">
+    <div class="rl">${esc(label)}</div><div class="rt">${tot}</div>
+    <div class="rd">d20 <b>${a}</b> ${bonus>=0?'+':'−'} ${Math.abs(bonus)}${a===20?' · <b>NAT 20!</b>':a===1?' · nat 1':''}</div>
+    <div class="rad"><span>Adv <b>${Math.max(a,b)+bonus}</b></span><span>Dis <b>${Math.min(a,b)+bonus}</b></span><span>(2nd d20: ${b})</span></div>
+  </div>`, 7000);
+}
+function rollDamage(label, expr, crit){
+  const r = rollExpr(expr, crit);
+  if(!r) return toast(`Can't read the dice "${esc(expr)}". Use something like 1d8+3 or 2d6.`);
+  logRoll(label, r.total);
+  toast(`<div class="roll ${crit?'crit':''}"><div class="rl">${esc(label)}</div><div class="rt">${r.total}</div><div class="rd">${esc(r.detail)}</div><div class="rad"></div></div>`, 7000);
+}
+function doRoll(D){
+  const c = C();
+  switch(D.kind){
+    case 'abil': return rollD20(`${ABIL_NAME[D.k]} check`, checkB(c, D.k));
+    case 'save': return rollD20(`${ABIL_NAME[D.k]} save`, saveB(c, D.k));
+    case 'skill': return rollD20(SK[D.k].n, skillB(c, D.k));
+    case 'init': return rollD20('Initiative', initB(c));
+    case 'satk': if(!c.spellAbil) return toast('Pick a spellcasting ability first.'); return rollD20('Spell attack', spellAtk(c));
+    case 'atk': { const a = c.attacks[D.i]; return rollD20(`${a.name || 'Attack'} — to hit`, atkHit(c,a)); }
+    case 'dmg': case 'crit': { const a = c.attacks[D.i]; const e = dmgExpr(c,a); if(!e) return toast('Set damage dice in the attack details.');
+      return rollDamage(`${a.name || 'Attack'} — ${D.kind==='crit'?'CRIT ':''}damage${a.type?' ('+a.type+')':''}`, e, D.kind === 'crit'); }
+  }
+}
+
+/* =========================================================
+   HP
+   ========================================================= */
+function applyHP(kind, n){
+  const c = C();
+  n = Math.abs(num(n));
+  if(!n && kind !== 'temp') return false;
+  let msg = '';
+  if(kind === 'dmg'){
+    const absorbed = Math.min(c.hp.temp, n);
+    c.hp.temp -= absorbed;
+    const rest = n - absorbed;
+    c.hp.cur = Math.max(0, c.hp.cur - rest);
+    msg = `−${n} HP${absorbed ? ` (${absorbed} from temp)` : ''} → ${c.hp.cur}/${c.hp.max}`;
+    if(c.conc) msg += `<br><b>Concentration save:</b> CON DC ${Math.max(10, Math.floor(n/2))} (${esc(c.conc)})`;
+    if(c.hp.cur === 0) msg += `<br><b>You're down!</b> Start rolling death saves.`;
+  } else if(kind === 'heal'){
+    if(c.hp.cur === 0) c.death = {s:0, f:0};
+    c.hp.cur = Math.min(Math.max(c.hp.max, c.hp.cur), c.hp.cur + n);
+    msg = `+${n} HP → ${c.hp.cur}/${c.hp.max}`;
+  } else {
+    c.hp.temp = n;
+    msg = `Temp HP set to ${n}`;
+  }
+  touch(); render(); toast(msg, 4500);
+  return true;
+}
+
+/* =========================================================
+   Modals
+   ========================================================= */
+function modal(title, body, kind){
+  const m = $('#modal');
+  m.innerHTML = `<div class="mback" data-act="close"></div><div class="msheet" role="dialog" aria-label="${esc(title)}">
+    <div class="mhead"><h2>${title}</h2><button class="ibtn" data-act="close" aria-label="Close">${ICON.x}</button></div>
+    <div class="mbody">${body}</div></div>`;
+  m.dataset.kind = kind || '';
+  m.classList.add('show');
+  document.body.classList.add('noscroll');
+}
+function closeModal(){ const m = $('#modal'); m.classList.remove('show'); m.innerHTML = ''; m.dataset.kind = ''; document.body.classList.remove('noscroll'); }
+const modalKind = () => $('#modal').classList.contains('show') ? $('#modal').dataset.kind : '';
+
+function hpModal(){
+  modal('Hit Points', `<div class="card" style="border:0;padding:0">${hpBlock(C(), true)}</div>`, 'hp');
+  if(!isTouch) setTimeout(() => $('#modal .amt')?.focus(), 30);
+}
+// Breakdown of a skill, save, ability check or initiative: ability mod (+ proficiency) + an extra bonus you can set
+const BONUS = {
+  skill:{misc:k=>'skillMisc.'+k, note:k=>'skillNote.'+k},
+  save: {misc:k=>'saveMisc.'+k,  note:k=>'saveNote.'+k},
+  check:{misc:k=>'checkMisc.'+k, note:k=>'checkNote.'+k},
+  init: {misc:()=>'initMisc',    note:()=>'initNote'},
+};
+function bonusModal(kind, k){
+  const c = C(), B = BONUS[kind];
+  const a = kind === 'skill' ? SK[k].a : kind === 'init' ? 'dex' : k;
+  const label = kind === 'skill' ? SK[k].n : kind === 'save' ? `${ABIL_NAME[k]} saving throw` : kind === 'check' ? `${ABIL_NAME[k]} check` : 'Initiative';
+  let profRow = '';
+  if(kind === 'skill' || kind === 'save'){
+    const p = kind === 'skill' ? num(c.skills[k]) : (c.saves[k] ? 1 : 0);
+    const profLabel = p === 2 ? 'Expertise' : p === 1 ? 'Proficiency' : (kind === 'skill' && c.joat) ? 'Jack of All Trades' : 'Proficiency (not proficient)';
+    profRow = `<div><span>${profLabel}</span><b>${fmt(kind === 'skill' ? skillProfB(c,k) : saveProfB(c,k))}</b></div>`;
+  }
+  const misc = num(getPath(c, B.misc(k))), note = getPath(c, B.note(k)) || '';
+  const total = kind === 'skill' ? skillB(c,k) : kind === 'save' ? saveB(c,k) : kind === 'check' ? checkB(c,k) : initB(c);
+  const tip = kind === 'check' ? `<p class="muted small" style="margin:10px 0 0">Applies to plain ${ABIL_NAME[k]} checks. Skills and saves have their own ± buttons.</p>` : '';
+  const step = d => `<button class="mini" data-act="bstep" data-kind="${kind}" data-k="${k||''}" data-delta="${d}" aria-label="${d>0?'Increase':'Decrease'}">${d>0?'+':'−'}</button>`;
+  modal(esc(label), `<div class="brk">
+      <div><span>${ABIL_NAME[a]} modifier</span><b>${fmt(mod(c.abilities[a]))}</b></div>
+      ${profRow}
+      <div class="brk-misc"><span>Other bonus<small>items, blessings, feats…</small></span><span class="counter">${step(-1)}<b class="${misc?'boosted':''}">${fmt(misc)}</b>${step(1)}</span></div>
+      <div class="tot"><span>Total</span><b>${fmt(total)}</b></div>
+    </div>${tip}
+    <label class="fld mt"><span>Where the bonus comes from (optional)</span>
+      <input class="f" data-path="${B.note(k)}" value="${esc(note)}" placeholder="e.g. Cloak of Elvenkind" autocomplete="off"></label>
+    <div class="btnrow mt">${misc ? `<button class="btn" data-act="bclear" data-kind="${kind}" data-k="${k||''}">Remove bonus</button>` : ''}<button class="btn primary" data-act="close">Done</button></div>`, 'bonus');
+}
+function charsModal(){
+  const rows = db.order.map(id => { const ch = db.chars[id]; return `
+    <div class="crow ${id===db.cur?'cur':''}">
+      <button class="cmain" data-act="switch" data-id="${id}"><b>${esc(ch.name||'Unnamed')}</b><small>${esc(summary(ch))}</small></button>
+      <button class="ibtn" data-act="exportOne" data-id="${id}" title="Export / send to another device">${ICON.share}</button>
+      <button class="ibtn" data-act="dup" data-id="${id}" title="Duplicate">${ICON.copy}</button>
+      <button class="ibtn danger" data-act="delChar" data-id="${id}" title="Delete">${ICON.trash}</button>
+    </div>`; }).join('');
+  modal('Characters', `<div class="clist">${rows}</div>
+    <div class="g2">
+      <button class="btn primary span2" data-act="newChar">${ICON.plus} New character</button>
+      <button class="btn" data-act="import">Import file</button>
+      <button class="btn" data-act="pasteImport">Paste code</button>
+      <button class="btn" data-act="copyCode">Copy as code</button>
+      <button class="btn" data-act="exportAll">Back up all</button>
+    </div>
+    <p class="muted small">${ICON.share.replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')} exports a character file. Open the same file on your phone/PC with <b>Import file</b> to move or update a character there.</p>`, 'chars');
+}
+function menuModal(){
+  modal('Menu', `<div class="menu">
+    <button class="btn" data-act="rest" data-k="short">☕ Short rest</button>
+    <button class="btn" data-act="rest" data-k="long">🌙 Long rest</button>
+    <button class="btn" data-act="theme">${db.theme==='dark' ? '☀️ Light theme' : '🌑 Dark theme'}</button>
+    <button class="btn" data-act="chars">👥 Characters, import &amp; export</button>
+    <button class="btn" data-act="help">📱 Use on iPhone / iPad</button>
+  </div>
+  <p class="muted small">Everything saves automatically on this device as you type — no internet needed. Use “Back up all” in Characters now and then to keep a copy.</p>`, 'menu');
+}
+function diceModal(){
+  const log = ui.log.map(r => `<div><span>${esc(r.label)}</span><b>${r.total}</b></div>`).join('');
+  modal('Dice', `<div class="dicegrid">${[4,6,8,10,12,20,100].map(d => `<button class="btn" data-act="die" data-n="${d}">d${d}</button>`).join('')}<button class="btn" data-act="die" data-n="adv">d20 Adv</button></div>
+    <div class="row mt" style="padding:0"><input class="f" id="diceExpr" placeholder="Custom e.g. 4d6+2" autocomplete="off" spellcheck="false"><button class="btn primary" data-act="dieExpr">Roll</button></div>
+    ${log ? `<div class="log"><span class="muted small">Recent rolls</span>${log}</div>` : ''}`, 'dice');
+}
+function helpModal(){
+  const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const isFile = location.protocol === 'file:';
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let status;
+  if(standalone) status = `<p>✅ <b>Installed.</b> This app works fully offline. Your characters are saved on this device.</p>`;
+  else if(isFile) status = `<p>💻 You're running the copy saved on this computer.</p>
+    <p>To put it on your iPhone/iPad, the folder has to be put online <b>once</b> (free, takes about 5 min). The steps are in <b>README.md</b> in the app folder under “Put it on your iPhone / iPad”. After that the phone version works with no internet.</p>`;
+  else if(ios) status = `<p><b>Install it now:</b></p><ol><li>In Safari, tap the <b>Share</b> button (square with arrow).</li><li>Choose <b>Add to Home Screen</b> → <b>Add</b>.</li><li>Open it from the new home-screen icon. It now works offline.</li></ol>`;
+  else status = `<p>Open this page in Safari on your iPhone/iPad and tap <b>Share → Add to Home Screen</b>. On a computer you can install it from the browser's address bar.</p>`;
+  modal('Use on iPhone / iPad', `<div class="help">${status}
+    <p><b>Moving a character between devices</b></p>
+    <ol><li>Tap the character name → ${ICON.share.replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')} on that character.</li>
+    <li>Send the file however you like (AirDrop, email, iCloud Drive, OneDrive, a message to yourself).</li>
+    <li>On the other device: character name → <b>Import file</b>. Importing the same character again updates it.</li></ol>
+    <p class="muted small">No file handy? Use <b>Copy as code</b> / <b>Paste code</b> instead — it works through any notes or chat app.</p></div>`, 'help');
+}
+
+/* =========================================================
+   Import / export
+   ========================================================= */
+const fileName = s => (s || 'character').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_') || 'character';
+const pack = list => JSON.stringify({app:'dnd-sheets', v:1, exported:new Date().toISOString(), characters:list});
+async function exportFile(list, name){
+  const data = pack(list);
+  const file = new File([data], name, {type:'application/json'});
+  if(isTouch && navigator.canShare && navigator.canShare({files:[file]})){
+    try { await navigator.share({files:[file], title:name}); return; }
+    catch(e){ if(e.name === 'AbortError') return; }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  toast(`Saved <b>${esc(name)}</b> to your Downloads.`);
+}
+function importText(txt){
+  let data;
+  try { data = JSON.parse(String(txt).trim()); } catch(e){ return toast("That isn't a character file or code."); }
+  let list = Array.isArray(data) ? data : Array.isArray(data.characters) ? data.characters : [data];
+  list = list.filter(x => x && typeof x === 'object' && x.abilities);
+  if(!list.length) return toast('No characters found in that file.');
+  let n = 0, last = null;
+  for(const raw of list){
+    const ch = normalize(raw);
+    if(db.chars[ch.id] && !confirm(`"${db.chars[ch.id].name}" is already on this device.\n\nOK = replace it with the imported version\nCancel = keep both`)) ch.id = uid();
+    if(!db.order.includes(ch.id)) db.order.push(ch.id);
+    db.chars[ch.id] = ch; last = ch.id; n++;
+  }
+  db.cur = last; saveNow(); closeModal(); ui.open.clear(); render();
+  toast(`Imported ${n} character${n>1?'s':''}. ✅`);
+}
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch(_){}
+    ta.remove(); return ok;
+  }
+}
+$('#fileIn').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader(); r.onload = () => importText(r.result); r.readAsText(f);
+  e.target.value = '';
+});
+
+/* =========================================================
+   Events
+   ========================================================= */
+document.addEventListener('input', e => {
+  const t = e.target;
+  if(t.tagName === 'TEXTAREA') grow(t);
+  if(!t.dataset || !t.dataset.path || t.type === 'checkbox' || t.tagName === 'SELECT') return;
+  const v = 'num' in t.dataset ? num(t.value) : t.value;
+  setPath(C(), t.dataset.path, v);
+  touch(); refreshDerived();
+});
+const STRUCTURAL = /^(level|features\.\d+\.max|hp\.max|spellPts\.max)$/;
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(!t.dataset || !t.dataset.path) return;
+  if(t.type === 'checkbox') setPath(C(), t.dataset.path, t.checked);
+  else if(t.tagName === 'SELECT') setPath(C(), t.dataset.path, 'num' in t.dataset ? num(t.value) : t.value);
+  else { if(STRUCTURAL.test(t.dataset.path) || t.dataset.path === 'conc') render(); return; }
+  touch(); render();
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && modalKind()) run({dataset:{act:'close'}});
+  if(e.key === 'Enter' && e.target.id === 'diceExpr') run($('[data-act="dieExpr"]'));
+  if(e.key === 'Enter' && e.target.classList.contains('amt')) run(e.target.closest('.hpctl').querySelector('[data-k="dmg"]'));
+});
+$('#toast').addEventListener('click', () => $('#toast').classList.remove('show'));
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if(el) run(el, e); });
+
+let toastT;
+function toast(html, ms=3500){ const t = $('#toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+
+const EDIT_ACTS = new Set(['save','skill','del','add','step']);
+function run(el){
+  const act = el.dataset.act, D = el.dataset, c = C();
+  if(db.locked && EDIT_ACTS.has(act) && !(act === 'add' && D.k === 'items') && !((act === 'add' || act === 'del') && D.k === 'npcs') &&!(act === 'step' && /^(features\.\d+\.used|spellPts\.used)$/.test(D.path))){
+    const p = el.parentElement && el.parentElement.closest('[data-act]');
+    if(p) return run(p);
+    return toast('Sheet is in Play mode — tap the 🔒 button to edit.');
+  }
+  switch(act){
+    case 'tab': db.tab = D.k; scheduleSave(); render(); scrollTo(0,0); break;
+    case 'lock': db.locked = !db.locked; saveNow(); render(); toast(db.locked ? '🔒 Play mode — HP, slots, uses & notes still work; layout is locked.' : '✏️ Edit mode — everything is editable.'); break;
+    case 'roll': doRoll(D); break;
+    case 'save': c.saves[D.k] = !c.saves[D.k]; touch(); render(); break;
+    case 'skill': c.skills[D.k] = (num(c.skills[D.k]) + 1) % 3; touch(); render(); break;
+    case 'open': { ui.open.has(D.k) ? ui.open.delete(D.k) : ui.open.add(D.k); render(); break; }
+    case 'add': {
+      const k = D.k; let item;
+      if(k === 'attacks') item = newAttack();
+      if(k === 'items') item = newItem();
+      if(k === 'features') item = newFeature();
+      if(k === 'npcs'){ item = newNpc(); ui.open.add('npc' + c.npcs.length); }
+      if(k === 'spells'){ item = newSpell(num($('#newSpellLvl')?.value ?? 1)); ui.spellFilter = 'all'; }
+      c[k].push(item); const i = c[k].length - 1;
+      if(k === 'attacks') ui.open.add('atk'+i);
+      touch(); render(`${k}.${i}.name`); break;
+    }
+    case 'del': {
+      const it = c[D.k][D.i];
+      if(!confirm(`Delete "${it.name || 'this entry'}"?`)) return;
+      c[D.k].splice(+D.i, 1);
+      const pre = {attacks:'atk', spells:'sp', items:'it', features:'ft', npcs:'npc'}[D.k];
+      [...ui.open].forEach(k => { if(k.startsWith(pre)) ui.open.delete(k); });
+      touch(); render(); break;
+    }
+    case 'pip': {
+      const max = num(D.max), used = num(getPath(c, D.path));
+      setPath(c, D.path, clamp(used + (D.filled === '1' ? 1 : -1), 0, max));
+      touch(); render(); if(modalKind() === 'hp') hpModal(); break;
+    }
+    case 'step': {
+      let v = num(getPath(c, D.path)) + num(D.delta);
+      let max = D.max != null ? num(D.max) : D.maxpath ? num(getPath(c, D.maxpath)) : 999;
+      setPath(c, D.path, clamp(v, 0, max));
+      if(D.path.endsWith('.max')){ const up = D.path.replace(/max$/, 'used'); const u = getPath(c, up); if(u != null) setPath(c, up, clamp(num(u), 0, num(getPath(c, D.path)))); }
+      touch(); render(); break;
+    }
+    case 'ds': { const i = +D.i; c.death[D.k] = c.death[D.k] > i ? i : i + 1; touch(); render();
+      if(c.death.s >= 3) toast('3 successes — you\'re <b>stable</b>.'); else if(c.death.f >= 3) toast('3 failures… 💀'); break; }
+    case 'insp': c.insp = !c.insp; touch(); render(); break;
+    case 'exh': c.exhaustion = num(D.n); touch(); render(); break;
+    case 'cond': { const i = c.conditions.indexOf(D.k); i >= 0 ? c.conditions.splice(i,1) : c.conditions.push(D.k); touch(); render(); break; }
+    case 'prep': c.spells[D.i].prepared = !c.spells[D.i].prepared; touch(); render(); break;
+    case 'concOn': c.conc = c.spells[D.i].name || 'a spell'; touch(); render(); toast(`Concentrating on <b>${esc(c.conc)}</b>`); break;
+    case 'concOff': c.conc = ''; touch(); render(); break;
+    case 'spCast': {
+      const l = num(D.l), cost = SP_COST[l], max = num(c.spellPts.max), left = max - num(c.spellPts.used);
+      if(cost > left) return toast(`Not enough spell points — a ${ORD[l]}-level spell costs ${cost}.`);
+      c.spellPts.used = num(c.spellPts.used) + cost;
+      touch(); render();
+      toast(`Cast a <b>${ORD[l]}-level</b> spell: −${cost} points · <b>${left - cost}</b> left`);
+      break;
+    }
+    case 'sfilter': ui.spellFilter = D.k; render(); break;
+    case 'sopen': {
+      const opening = !ui.story.has(D.k);
+      opening ? ui.story.add(D.k) : ui.story.delete(D.k); render();
+      if(opening){ const h = $(`#view [data-act="sopen"][data-k="${D.k}"]`); if(h) scrollTo({top: h.getBoundingClientRect().top + scrollY - $('#chrome').offsetHeight - 8, behavior:'smooth'}); }
+      break;
+    }
+    case 'hp': hpModal(); break;
+    case 'hpapply': {
+      const box = el.closest('.hpctl').querySelector('.amt');
+      if(!num(box.value) && D.k !== 'temp'){ box.focus(); return toast('Type an amount first.'); }
+      const inModal = modalKind() === 'hp';
+      applyHP(D.k, box.value); box.value = '';
+      if(inModal) closeModal();
+      break;
+    }
+    case 'hpq': { const n = num(D.n); applyHP(n < 0 ? 'dmg' : 'heal', Math.abs(n)); hpModal(); break; }
+    case 'spendHD': {
+      const lvl = clamp(num(c.level)||1, 1, 20);
+      if(num(c.hdUsed) >= lvl) return toast('No hit dice left. They come back on a long rest.');
+      const r = rollExpr('1' + c.hitDie); const heal = Math.max(0, r.total + mod(c.abilities.con));
+      c.hdUsed = num(c.hdUsed) + 1;
+      if(c.hp.cur === 0 && heal > 0) c.death = {s:0, f:0};
+      c.hp.cur = Math.min(c.hp.max, c.hp.cur + heal);
+      logRoll('Hit die', heal); touch(); render();
+      toast(`<div class="roll"><div class="rl">Hit die</div><div class="rt">+${heal}</div><div class="rd">${c.hitDie} [${r.total}] ${fmt(mod(c.abilities.con))} CON → ${c.hp.cur}/${c.hp.max} HP</div><div class="rad"></div></div>`, 6000);
+      break;
+    }
+    case 'rest': doRest(D.k); break;
+    case 'dice': diceModal(); break;
+    case 'die': {
+      if(D.n === 'adv'){ const a = rnd(20), b = rnd(20); logRoll('d20 adv', Math.max(a,b)); toast(`<div class="roll"><div class="rl">d20 with advantage</div><div class="rt">${Math.max(a,b)}</div><div class="rd">${a} and ${b} · disadvantage would be ${Math.min(a,b)}</div><div class="rad"></div></div>`, 6000); }
+      else { const v = rnd(num(D.n)); logRoll('d'+D.n, v); toast(`<div class="roll ${D.n==='20'&&v===20?'crit':D.n==='20'&&v===1?'fumble':''}"><div class="rl">d${D.n}</div><div class="rt">${v}</div><div class="rd"></div><div class="rad"></div></div>`, 5000); }
+      diceModal(); break;
+    }
+    case 'dieExpr': { const ex = $('#diceExpr').value; rollDamage(ex || 'Roll', ex); diceModal(); break; }
+    case 'menu': menuModal(); break;
+    case 'close': { const was = modalKind(); closeModal(); if(was === 'bonus') render(); break; }
+    case 'bonus': bonusModal(D.kind, D.k); break;
+    case 'bstep': case 'bclear': {
+      const B = BONUS[D.kind], mp = B.misc(D.k);
+      setPath(c, mp, act === 'bclear' ? 0 : clamp(num(getPath(c, mp)) + num(D.delta), -20, 20));
+      if(act === 'bclear') setPath(c, B.note(D.k), '');
+      touch(); render(); bonusModal(D.kind, D.k); break;
+    }
+    case 'theme': db.theme = db.theme === 'dark' ? 'light' : 'dark'; saveNow(); render(); menuModal(); break;
+    case 'help': helpModal(); break;
+    case 'chars': charsModal(); break;
+    case 'switch': db.cur = D.id; ui.open.clear(); saveNow(); closeModal(); render(); scrollTo(0,0); break;
+    case 'newChar': { const ch = newChar(); db.chars[ch.id] = ch; db.order.push(ch.id); db.cur = ch.id; db.locked = false; db.tab = 'stats'; ui.open.clear(); saveNow(); closeModal(); render('name'); break; }
+    case 'dup': { const ch = normalize(JSON.parse(JSON.stringify(db.chars[D.id]))); ch.id = uid(); ch.name += ' (copy)'; db.chars[ch.id] = ch; db.order.splice(db.order.indexOf(D.id)+1, 0, ch.id); saveNow(); charsModal(); break; }
+    case 'delChar': {
+      const ch = db.chars[D.id];
+      if(!confirm(`Delete "${ch.name}" from this device?\n\nThis can't be undone (export it first if you want a copy).`)) return;
+      delete db.chars[D.id]; db.order = db.order.filter(x => x !== D.id);
+      if(!db.order.length){ const n = newChar(); db.chars[n.id] = n; db.order.push(n.id); }
+      if(!db.chars[db.cur]) db.cur = db.order[0];
+      saveNow(); render(); charsModal(); break;
+    }
+    case 'exportOne': { const ch = db.chars[D.id]; exportFile([ch], fileName(ch.name) + '.json'); break; }
+    case 'exportAll': exportFile(db.order.map(id => db.chars[id]), `dnd-backup-${new Date().toISOString().slice(0,10)}.json`); break;
+    case 'import': $('#fileIn').click(); break;
+    case 'copyCode': copyText(pack([c])).then(ok => toast(ok ? `Copied <b>${esc(c.name)}</b> as code. Paste it on your other device with <b>Paste code</b>.` : 'Copy failed on this device — use Export instead.', 5000)); break;
+    case 'pasteImport':
+      modal('Paste character code', `<textarea class="f code" id="pasteBox" placeholder="Paste the code here"></textarea><button class="btn primary block mt" data-act="doPaste">Import</button>`, 'paste');
+      break;
+    case 'doPaste': importText($('#pasteBox').value); break;
+  }
+}
+
+function doRest(kind){
+  const c = C();
+  if(kind === 'short'){
+    if(!confirm('Take a short rest?\n\n• Short-rest features recharge\n• Pact slots recharge\n\n(Spend hit dice on the Combat tab to heal.)')) return;
+    c.features.forEach(f => { if(f.recharge === 'short') f.used = 0; });
+    c.pact.used = 0;
+    touch(); closeModal(); render();
+    toast('☕ Short rest done. Spend hit dice on the Combat tab to heal.', 5000);
+  } else {
+    if(!confirm('Take a long rest?\n\n• HP to max, temp HP cleared\n• All spell slots, spell points & features recharge\n• Regain half your hit dice\n• Exhaustion −1, death saves reset')) return;
+    const lvl = clamp(num(c.level)||1, 1, 20);
+    c.hp.cur = c.hp.max; c.hp.temp = 0;
+    c.slots.forEach(s => s.used = 0); c.pact.used = 0; c.spellPts.used = 0;
+    c.features.forEach(f => { if(f.recharge) f.used = 0; });
+    c.hdUsed = Math.max(0, num(c.hdUsed) - Math.max(1, Math.floor(lvl/2)));
+    c.death = {s:0, f:0}; c.exhaustion = Math.max(0, c.exhaustion - 1); c.conc = '';
+    touch(); closeModal(); render();
+    toast('🌙 Long rest done — you\'re refreshed.', 4000);
+  }
+}
+
+/* =========================================================
+   Start
+   ========================================================= */
+render();
+if(!storageOK) toast('⚠️ This browser is blocking storage — changes won\'t be saved. Export your character!', 8000);
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
