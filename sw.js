@@ -1,10 +1,13 @@
 // Offline support: caches the app so it opens with no internet.
 // When you change the app files, bump this version so devices pick up the update.
-const CACHE = 'dnd-sheets-v4';
+const CACHE = 'dnd-sheets-v6';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icons/icon.svg', './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  // cache:'reload' skips the browser's own HTTP cache, so an update always stores the newest files
+  e.waitUntil(caches.open(CACHE)
+    .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {

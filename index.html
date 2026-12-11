@@ -18,6 +18,7 @@
   --accent:#d4483b; --accent-soft:rgba(212,72,59,.16); --good:#47b37a; --bad:#e2574c; --gold:#e3a73f;
   --radius:16px; --navh:62px;
   --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px); --sar:env(safe-area-inset-right,0px);
 }
 [data-theme=light]{
   --bg:#f2f0eb; --panel:#ffffff; --panel2:#f1efea; --line:#e1ddd4; --text:#1c1a20; --muted:#6c6874;
@@ -26,18 +27,29 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-  touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:100vh}
-body.noscroll{overflow:hidden}
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:100vh;
+  padding-left:var(--sal);padding-right:var(--sar)} /* keeps content clear of the notch in landscape */
+/* iOS ignores overflow:hidden on body, so pin the page in place while a sheet is open */
+body.noscroll{position:fixed;left:0;right:0;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px} /* stops iOS zoom-on-focus */
-button{cursor:pointer;-webkit-user-select:none;user-select:none;background:none;border:0;padding:0}
+button{cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:none;border:0;padding:0}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .muted{color:var(--muted)} .small{font-size:13px}
 
 /* ---------- Header ---------- */
 #chrome{position:sticky;top:0;z-index:30;background:var(--bg);padding-top:var(--sat);border-bottom:1px solid var(--line)}
+/* installed iPhone app: the status bar text is always white, so keep a dark strip behind it in the light theme */
+[data-theme=light] #chrome::before{content:"";position:absolute;top:0;left:0;right:0;height:var(--sat);background:#121116}
 .bar{display:flex;align-items:center;gap:6px;padding:8px 12px 4px;max-width:1200px;margin:0 auto}
-.who{flex:1;min-width:0;text-align:left;padding:6px 8px;border-radius:12px;display:flex;flex-direction:column}
+.who{flex:1;min-width:0;text-align:left;padding:6px 8px;border-radius:12px;display:flex;align-items:center;gap:10px}
+.whot{display:flex;flex-direction:column;min-width:0}
+.ava{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;background:var(--panel2);border:2px solid var(--line)}
+.ava.big{width:88px;height:88px;border-width:3px}
+.ava.sm{width:36px;height:36px}
+.ava-empty{display:grid;place-items:center;color:var(--muted);font-weight:750;font-size:15px}
+.ava.big.ava-empty{font-size:30px}
+.portrait{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 .who:active{background:var(--panel2)}
 .who-name{font-size:19px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who-name::after{content:" ▾";font-size:12px;color:var(--muted);font-weight:400}
@@ -188,6 +200,9 @@ body.locked .edit-only{display:none!important}
 .seg{display:flex;gap:4px}
 .seg button{flex:1;min-height:38px;border-radius:9px;background:var(--panel2);font-weight:700}
 .seg button.on{background:var(--accent);color:#fff}
+.seg.rules{margin-bottom:6px}
+.pview{display:block;width:100%;max-height:70vh;object-fit:contain;border-radius:12px}
+button.ava-btn{padding:0;border-radius:50%;flex:none}
 .conds{display:flex;flex-wrap:wrap;gap:6px}
 .cond{padding:8px 12px;border-radius:99px;background:var(--panel2);font-size:14px;font-weight:600;color:var(--muted);min-height:38px}
 .cond.on{background:var(--accent);color:#fff}
@@ -267,7 +282,17 @@ body.locked .edit-only{display:none!important}
   background:var(--panel);border:1px solid var(--line);border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
 .mhead{display:flex;align-items:center;justify-content:space-between;padding:12px 12px 6px 18px}
 .mhead h2{margin:0;font-size:18px}
-.mbody{padding:6px 18px 18px;overflow:auto;-webkit-overflow-scrolling:touch}
+.mbody{padding:6px 18px 18px;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.mback{touch-action:none}
+.askbody{line-height:1.5}
+.askbody ul{padding-left:20px;margin:8px 0}
+.undo{margin-left:8px;padding:5px 12px;border-radius:9px;background:var(--accent);color:#fff;font-weight:700;font-size:14px;min-height:32px}
+.banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(227,167,63,.12);border:1px solid rgba(227,167,63,.35);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.banner .grow{min-width:180px}
+.condref{font-size:13.5px;line-height:1.4;padding:8px 10px;background:var(--panel2);border-radius:10px;margin-top:6px}
+.condref b{color:var(--accent)}
+.menu .btn .state{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600}
+.menu .btn .state.on{color:var(--good)}
 .clist{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .crow{display:flex;align-items:center;gap:2px;background:var(--panel2);border-radius:12px;padding:2px 4px 2px 2px;border:1.5px solid transparent}
 .crow.cur{border-color:var(--accent)}
@@ -300,16 +325,30 @@ body.locked .edit-only{display:none!important}
 /* ---------- Phone layout ---------- */
 @media (max-width:760px){
   .cols{grid-template-columns:1fr}
+  .ilbl{display:none}
+  .ibtn.mode{padding:0 10px}
+}
+/* bottom tab bar + bottom sheets: phones in portrait, and phones in landscape (short screens) */
+@media (max-width:760px), (max-height:500px) and (orientation:landscape){
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--panel);border-top:1px solid var(--line);
-    padding:4px 4px calc(4px + var(--sab));gap:0;max-width:none}
+    padding:4px calc(4px + var(--sar)) calc(4px + var(--sab)) calc(4px + var(--sal));gap:0;max-width:none}
   .tab{min-height:var(--navh);font-size:11px;border-radius:12px}
   .tab svg{display:block;width:22px;height:22px}
   .tab.on{background:none;color:var(--accent)}
   #view{padding-bottom:calc(var(--navh) + var(--sab) + 30px)}
   #toast{bottom:calc(var(--navh) + var(--sab) + 16px)}
-  .ilbl{display:none}
-  .ibtn.mode{padding:0 10px}
   .msheet{left:0;right:0;top:auto;bottom:0;transform:none;width:100%;max-height:88%;border-radius:20px 20px 0 0;padding-bottom:var(--sab)}
+  /* hide the tab bar while the on-screen keyboard is up so it never covers what you're typing */
+  body.kbd .tabs{display:none}
+  body.kbd #view{padding-bottom:40px}
+}
+/* landscape phone: let the header scroll away so the sheet gets the room (tabs stay at the bottom) */
+@media (max-height:500px) and (orientation:landscape){
+  #chrome{position:static}
+  .tab{min-height:48px;flex-direction:row;gap:6px;font-size:13px}
+  .tab svg{width:18px;height:18px}
+  :root{--navh:48px}
+  .msheet{left:50%;width:min(560px,100%);transform:translateX(-50%);max-height:92%}
 }
 @media (max-width:360px){ .vv{font-size:17px} .hpctl{grid-template-columns:1fr 1fr} }
 </style>
@@ -320,6 +359,7 @@ body.locked .edit-only{display:none!important}
 <div id="modal"></div>
 <div id="toast"></div>
 <input type="file" id="fileIn" hidden>
+<input type="file" id="photoIn" accept="image/*" hidden>
 
 <script>
 'use strict';
@@ -337,6 +377,70 @@ const SKILLS = [
   ['stealth','Stealth','dex'],['survival','Survival','wis']];
 const SK = Object.fromEntries(SKILLS.map(([k,n,a])=>[k,{n,a}]));
 const CONDITIONS = ['blinded','charmed','deafened','frightened','grappled','incapacitated','invisible','paralyzed','petrified','poisoned','prone','restrained','stunned','unconscious'];
+/* ---------- Rules editions: each character uses 2014 or 2024 rules ---------- */
+const is24 = c => c.rules === '2024';
+// One-line reminders of what each condition does, in my own words, per edition
+const COND_INFO = {
+  '2014': {
+    blinded:'Can\'t see; auto-fail checks that need sight. Attacks against you have advantage; your attacks have disadvantage.',
+    charmed:'Can\'t attack or harm the charmer. The charmer has advantage on social checks against you.',
+    deafened:'Can\'t hear; auto-fail checks that need hearing.',
+    frightened:'Disadvantage on checks and attacks while the source is in sight. You can\'t willingly move closer to it.',
+    grappled:'Your speed is 0. Ends if the grappler is incapacitated or you\'re moved out of its reach.',
+    incapacitated:'You can\'t take actions or reactions. Concentration ends.',
+    invisible:'Can\'t be seen without special senses. Your attacks have advantage; attacks against you have disadvantage.',
+    paralyzed:'Incapacitated; can\'t move or speak. Auto-fail STR and DEX saves. Attacks against you have advantage, and hits from within 5 ft are crits.',
+    petrified:'Turned to stone: incapacitated, can\'t move or speak. Resistant to all damage. Auto-fail STR and DEX saves; attacks against you have advantage.',
+    poisoned:'Disadvantage on attack rolls and ability checks.',
+    prone:'You can only crawl until you stand (costs half your speed). Your attacks have disadvantage. Attacks against you have advantage within 5 ft, disadvantage from farther.',
+    restrained:'Speed 0. Attacks against you have advantage; your attacks have disadvantage. Disadvantage on DEX saves.',
+    stunned:'Incapacitated; can\'t move; can barely speak. Auto-fail STR and DEX saves; attacks against you have advantage.',
+    unconscious:'Incapacitated, can\'t move or speak, unaware. You drop what you hold and fall prone. Auto-fail STR and DEX saves; attacks against you have advantage, and hits within 5 ft are crits.'
+  },
+  '2024': {
+    blinded:'Can\'t see; auto-fail checks that need sight. Attacks against you have advantage; your attacks have disadvantage.',
+    charmed:'Can\'t attack the charmer or target it with damaging abilities or magic. The charmer has advantage on checks to interact socially with you.',
+    deafened:'Can\'t hear; auto-fail checks that need hearing.',
+    frightened:'Disadvantage on ability checks and attacks while the source of fear is in sight. You can\'t willingly move closer to it.',
+    grappled:'Speed 0. Disadvantage on attacks against anyone other than the grappler. The grappler can drag or carry you (at extra movement cost).',
+    incapacitated:'No actions, bonus actions or reactions. Your concentration breaks and you can\'t speak. Disadvantage on initiative if you\'re incapacitated when it\'s rolled.',
+    invisible:'Advantage on initiative. Effects that need to see you don\'t work unless their source can see you. Your attacks have advantage; attacks against you have disadvantage.',
+    paralyzed:'Incapacitated; speed 0. Auto-fail STR and DEX saves. Attacks against you have advantage, and hits from within 5 ft are crits.',
+    petrified:'Turned to stone: incapacitated, speed 0, unaware. Auto-fail STR and DEX saves; attacks against you have advantage. Resistance to all damage; immune to poison.',
+    poisoned:'Disadvantage on attack rolls and ability checks.',
+    prone:'Your only movement is crawling, or spending half your speed to stand up. Your attacks have disadvantage. Attacks against you have advantage within 5 ft, disadvantage from farther.',
+    restrained:'Speed 0. Attacks against you have advantage; your attacks have disadvantage. Disadvantage on DEX saves.',
+    stunned:'Incapacitated. Auto-fail STR and DEX saves; attacks against you have advantage.',
+    unconscious:'Incapacitated and prone; you drop what you\'re holding. Speed 0, unaware. Auto-fail STR and DEX saves; attacks against you have advantage, and hits from within 5 ft are crits.'
+  }
+};
+// Conditions that include being incapacitated (which ends concentration in both editions)
+const INCAP = ['incapacitated','paralyzed','petrified','stunned','unconscious'];
+// What each exhaustion level does
+const EXH_2014 = ['', 'Disadvantage on ability checks', 'Speed halved', 'Disadvantage on attack rolls and saving throws', 'Hit point maximum halved', 'Speed reduced to 0', 'Death'];
+function exhText(c){
+  const n = num(c.exhaustion);
+  if(!n) return '';
+  if(is24(c)) return n >= 6 ? 'Level 6: death.' : `−${2*n} to every d20 roll (checks, attacks, saves) and −${5*n} ft speed. Applied to your rolls automatically. A long rest removes 1 level.`;
+  return EXH_2014.slice(1, n + 1).map((t, i) => `${i+1}: ${t}`).join(' · ') + '. A long rest removes 1 level.';
+}
+// Speed after exhaustion
+function effSpeed(c){
+  const s = num(c.speed), n = num(c.exhaustion);
+  if(is24(c)) return Math.max(0, s - 5*n);
+  return n >= 5 ? 0 : n >= 2 ? Math.floor(s / 2) : s;
+}
+// 2024 Weapon Mastery properties
+const MASTERY = {
+  Cleave:'On a hit, you can make one extra attack with this weapon against a different creature within 5 ft of the first (once per turn). No ability modifier on that extra hit\'s damage unless it\'s negative.',
+  Graze:'On a miss, the target still takes damage equal to your ability modifier (same damage type).',
+  Nick:'The extra attack from the Light property can be part of your Attack action instead of a Bonus Action (once per turn).',
+  Push:'On a hit, push a Large or smaller target up to 10 ft straight away from you.',
+  Sap:'On a hit, the target has disadvantage on its next attack roll before the start of your next turn.',
+  Slow:'On a hit that deals damage, the target\'s speed drops by 10 ft until the start of your next turn (doesn\'t stack).',
+  Topple:'On a hit, the target makes a CON save or falls prone.',
+  Vex:'On a hit that deals damage, you have advantage on your next attack roll against that creature before the end of your next turn.'
+};
 const LVNAME = ['Cantrips','1st level','2nd level','3rd level','4th level','5th level','6th level','7th level','8th level','9th level'];
 const ORD = ['','1st','2nd','3rd','4th','5th','6th','7th','8th','9th'];
 const RECHARGE = [['','—'],['short','Short rest'],['long','Long rest'],['dawn','Dawn']];
@@ -469,14 +573,14 @@ const NPC_FIELDS = [['want','Immediate want','What do they want from the scene o
   ['notes','Notes','Where you met, what happened, what you owe each other…']];
 const newNpc = () => ({name:'', role:'', ...Object.fromEntries(NPC_FIELDS.map(([k]) => [k,'']))});
 
-const newAttack = () => ({name:'',abil:'str',prof:true,hitMisc:'',dice:'1d6',dmgMod:true,type:'',notes:''});
+const newAttack = () => ({name:'',abil:'str',prof:true,hitMisc:'',dice:'1d6',dmgMod:true,type:'',mastery:'',notes:''});
 const newSpell  = (level=1) => ({name:'',level,prepared:true,conc:false,ritual:false,info:'',desc:''});
 const newItem   = () => ({name:'',qty:1,weight:'',notes:'',equipped:false});
 const newFeature= () => ({name:'',source:'',max:0,used:0,recharge:'long',desc:''});
 function newChar(){
   return {
     id: uid(), updated: Date.now(),
-    name:'New Hero', cls:'', subclass:'', level:1, race:'', background:'', alignment:'', xp:'',
+    name:'New Hero', portrait:'', rules:'2014', cls:'', subclass:'', level:1, race:'', background:'', alignment:'', xp:'',
     abilities:{str:10,dex:10,con:10,int:10,wis:10,cha:10},
     saves:{str:false,dex:false,con:false,int:false,wis:false,cha:false},
     skills:Object.fromEntries(SKILLS.map(([k])=>[k,0])),
@@ -526,8 +630,10 @@ const saveProfB = (c,a) => c.saves[a] ? pbOf(c) : 0;
 const saveB = (c,a) => mod(c.abilities[a]) + saveProfB(c,a) + num(c.saveMisc[a]);
 function skillProfB(c,k){ const p = num(c.skills[k]), pb = pbOf(c); return p===2 ? 2*pb : p===1 ? pb : (c.joat ? Math.floor(pb/2) : 0); }
 const skillB = (c,k) => mod(c.abilities[SK[k].a]) + skillProfB(c,k) + num(c.skillMisc[k]);
-const initB = c => mod(c.abilities.dex) + num(c.initMisc);
-const checkB = (c,a) => mod(c.abilities[a]) + num(c.checkMisc[a]);
+// Jack of All Trades on plain ability checks & initiative: yes in 2014 (any check without proficiency), no in 2024 (skills only)
+const joatChk = c => c.joat && !is24(c) ? Math.floor(pbOf(c) / 2) : 0;
+const initB = c => mod(c.abilities.dex) + joatChk(c) + num(c.initMisc);
+const checkB = (c,a) => mod(c.abilities[a]) + joatChk(c) + num(c.checkMisc[a]);
 const atkHit = (c,a) => modOf(c,a.abil) + (a.prof ? pbOf(c) : 0) + num(a.hitMisc);
 function dmgExpr(c,a){
   const d = String(a.dice||'').trim(), m = a.dmgMod ? modOf(c,a.abil) : 0;
@@ -566,6 +672,10 @@ function normalize(raw){
   c.npcs     = c.npcs.map(x => merge(newNpc(), x));
   c.slots    = Array.from({length:9}, (_,i) => merge({max:0,used:0}, c.slots[i]));
   c.conditions = c.conditions.filter(x => CONDITIONS.includes(x));
+  if(c.rules !== '2024') c.rules = '2014';
+  c.attacks.forEach(a => { if(!MASTERY[a.mastery]) a.mastery = ''; });
+  // only accept real embedded pictures ('idb' = "the picture is in this device's photo storage", see Portraits)
+  if(c.portrait !== 'idb' && !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(c.portrait)) c.portrait = '';
   if(!c.id) c.id = uid();
   return c;
 }
@@ -577,6 +687,8 @@ function load(){
   d.locked = !!d.locked;
   d.theme = d.theme || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   d.tab = d.tab || 'stats';
+  d.firstRun = d.firstRun || Date.now();   // for the backup reminder
+  d.lastBackup = num(d.lastBackup); d.backupSnooze = num(d.backupSnooze); d.awake = !!d.awake;
   for(const id of Object.keys(d.chars)){ d.chars[id] = normalize(d.chars[id]); if(d.chars[id].id !== id){ d.chars[d.chars[id].id] = d.chars[id]; delete d.chars[id]; } }
   d.order = (d.order||[]).filter(id => d.chars[id]);
   Object.keys(d.chars).forEach(id => { if(!d.order.includes(id)) d.order.push(id); });
@@ -588,8 +700,63 @@ let saveT;
 function scheduleSave(){ clearTimeout(saveT); saveT = setTimeout(saveNow, 250); }
 function saveNow(){
   clearTimeout(saveT);
-  try { localStorage.setItem(STORE, JSON.stringify(db)); }
+  try { localStorage.setItem(STORE, JSON.stringify(db, portraitOut)); }
   catch(e){ toast('⚠️ Could not save on this device. Export a backup from the character menu!', 7000); }
+  syncPortraits();
+}
+
+/* ---------- Portraits ----------
+   Pictures are kept in IndexedDB, which has far more room than the ~5 MB the sheets live in,
+   so a big photo can never stop your character from saving. The sheet just stores the marker 'idb'. */
+const idbSaved = new Map();   // character id → the picture safely stored in IndexedDB
+const idbBusy = new Map();    // character id → picture being written right now
+let idbOK = typeof indexedDB !== 'undefined', pdbP = null;
+function pdb(){
+  return pdbP || (pdbP = new Promise((res, rej) => {
+    const r = indexedDB.open('dndsheets-portraits', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('p');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+}
+function pTx(fn){
+  return pdb().then(d => new Promise((res, rej) => {
+    const t = d.transaction('p', 'readwrite'); fn(t.objectStore('p'));
+    t.oncomplete = () => res(); t.onerror = t.onabort = () => rej(t.error);
+  }));
+}
+function portraitOut(k, v){ return k === 'portrait' && v && v !== 'idb' && idbSaved.get(this.id) === v ? 'idb' : v; }
+function syncPortraits(){
+  if(!idbOK) return;
+  const write = (id, p) => {
+    if(idbBusy.get(id) === p) return;
+    idbBusy.set(id, p);
+    pTx(s => p ? s.put(p, id) : s.delete(id))
+      .then(() => { p ? idbSaved.set(id, p) : idbSaved.delete(id); scheduleSave(); })
+      .catch(() => {})
+      .finally(() => { if(idbBusy.get(id) === p) idbBusy.delete(id); });
+  };
+  for(const id of idbSaved.keys()) if(!db.chars[id]) write(id, '');           // character was deleted
+  for(const id in db.chars){
+    const p = db.chars[id].portrait;
+    if(p === 'idb' || idbSaved.get(id) === p || (!p && !idbSaved.has(id))) continue;
+    write(id, p);                                                               // new, changed or removed picture
+  }
+}
+function loadPortraits(){
+  if(!idbOK) return;
+  pdb().then(d => new Promise((res, rej) => {
+    const out = {}, r = d.transaction('p').objectStore('p').openCursor();
+    r.onsuccess = () => { const cur = r.result; if(cur){ out[cur.key] = cur.value; cur.continue(); } else res(out); };
+    r.onerror = () => rej(r.error);
+  })).then(all => {
+    for(const [id, p] of Object.entries(all)){
+      idbSaved.set(id, p);
+      if(db.chars[id] && db.chars[id].portrait === 'idb') db.chars[id].portrait = p;
+    }
+    Object.values(db.chars).forEach(ch => { if(ch.portrait === 'idb') ch.portrait = ''; });  // picture went missing
+    render(); syncPortraits();
+  }).catch(() => { idbOK = false; });
 }
 function touch(){ C().updated = Date.now(); scheduleSave(); }
 addEventListener('pagehide', saveNow);
@@ -598,6 +765,40 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 let db = load();
 const ui = { open:new Set(), spellFilter:'all', log:[], story:new Set(['core']) };
 const C = () => db.chars[db.cur];
+
+/* ---------- Undo: remembers the character as it was before the last big change ---------- */
+let undoSnap = null;
+function snapshot(label){ undoSnap = {id:db.cur, data:JSON.stringify(C()), label}; }
+const UNDO = ' <button class="undo" data-act="undo">Undo</button>';
+
+/* ---------- Backups: on iPhone, deleting the home-screen icon deletes its data, so nudge people to back up ---------- */
+const DAY = 864e5;
+function needsBackup(){
+  const now = Date.now(), lastEdit = Math.max(0, ...Object.values(db.chars).map(c => c.updated || 0));
+  return lastEdit > db.lastBackup && now - (db.lastBackup || db.firstRun) > 10*DAY && now > db.backupSnooze;
+}
+function backupAge(){
+  if(!db.lastBackup) return 'never';
+  const d = Math.floor((Date.now() - db.lastBackup) / DAY);
+  return d <= 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
+}
+
+/* ---------- Keep the screen awake during a session (Screen Wake Lock API) ---------- */
+let wakeLock = null;
+const canWake = 'wakeLock' in navigator;
+async function requestWake(){
+  if(!canWake || !db.awake || wakeLock || document.visibilityState !== 'visible') return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+  catch(e){ /* not allowed right now: tried again on the next tap */ }
+}
+document.addEventListener('visibilitychange', requestWake);
+document.addEventListener('pointerdown', requestWake, {passive:true});
+
+/* ---------- Keyboard: hide the bottom tab bar while typing on a phone ---------- */
+const isTyping = el => el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && !['checkbox','radio','file','button'].includes(el.type))) && !el.readOnly;
+let kbdT;
+document.addEventListener('focusin', e => { if(isTouch && isTyping(e.target)){ clearTimeout(kbdT); document.body.classList.add('kbd'); } });
+document.addEventListener('focusout', () => { clearTimeout(kbdT); kbdT = setTimeout(() => { if(!isTyping(document.activeElement)) document.body.classList.remove('kbd'); }, 120); });
 
 /* =========================================================
    Icons
@@ -652,6 +853,10 @@ const abilOpts = (extra=[]) => [...extra, ...ABIL.map(a => [a, a.toUpperCase()])
 /* =========================================================
    Header (character, vitals, tabs)
    ========================================================= */
+// Round portrait, or the character's initial if there's no picture yet
+const avatar = (c, size='') => c.portrait.startsWith('data:')
+  ? `<img class="ava ${size}" src="${esc(c.portrait)}" alt="">`
+  : `<span class="ava ava-empty ${size}">${esc((c.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`;
 function chromeHTML(c){
   const p = hpPct(c);
   const chips = [
@@ -663,8 +868,9 @@ function chromeHTML(c){
   return `
   <div class="bar">
     <button class="who" data-act="chars" title="Switch / manage characters">
-      <span class="who-name" data-d="name">${esc(c.name || 'Unnamed')}</span>
-      <span class="who-sub" data-d="summary">${esc(summary(c))}</span>
+      ${avatar(c)}
+      <span class="whot"><span class="who-name" data-d="name">${esc(c.name || 'Unnamed')}</span>
+      <span class="who-sub" data-d="summary">${esc(summary(c))}</span></span>
     </button>
     <button class="ibtn mode ${db.locked?'play':''}" data-act="lock" title="${db.locked ? 'Play mode: sheet layout is locked so you can\'t change it by accident. Tap to edit.' : 'Edit mode: everything is editable. Tap to lock for play.'}">
       ${db.locked ? ICON.lock : ICON.edit}<span class="ilbl">${db.locked ? 'Play mode' : 'Edit mode'}</span></button>
@@ -678,7 +884,7 @@ function chromeHTML(c){
     </button>
     <div class="v"><span class="vl">AC</span><span class="vv" data-d="ac">${num(c.ac)}</span></div>
     <button class="v" data-act="roll" data-kind="init" title="Roll initiative"><span class="vl">Init</span><span class="vv" data-d="init">${fmt(initB(c))}</span></button>
-    <div class="v"><span class="vl">Speed</span><span class="vv sm" data-d="speed">${num(c.speed)} ft</span></div>
+    <div class="v"><span class="vl">Speed</span><span class="vv sm" data-d="speed">${effSpeed(c)} ft</span></div>
     <div class="v"><span class="vl">Prof</span><span class="vv" data-d="pb">${fmt(pbOf(c))}</span></div>
   </div>
   ${chips ? `<div class="chips" data-act="tab" data-k="combat">${chips}</div>` : ''}
@@ -719,13 +925,24 @@ function vStats(c){
   };
   return `<div class="cols"><div class="col">
     <div class="card"><h3>Character</h3>
+      <div class="portrait">
+        ${c.portrait.startsWith('data:') ? `<button class="ava-btn" data-act="pview" aria-label="View portrait full size">${avatar(c, 'big')}</button>` : avatar(c, 'big')}
+        <div class="btnrow edit-only" style="flex-direction:column;align-items:flex-start">
+          <button class="btn small" data-act="photo">${c.portrait ? 'Change portrait' : 'Add portrait'}</button>
+          ${c.portrait ? '<button class="btn small" data-act="photoDel">Remove</button>' : '<span class="muted small">A photo or art for this character</span>'}
+        </div>
+      </div>
       <div class="g2">
         ${field('Name','name',c.name,{cls:'span2'})}
         ${field('Class','cls',c.cls,{ph:'Fighter'})}
         ${field('Level','level',c.level,{num:true})}
-        ${field('Species / Race','race',c.race,{ph:'Human'})}
+        ${field(is24(c) ? 'Species' : 'Race','race',c.race,{ph:'Human'})}
         ${field('Subclass','subclass',c.subclass,{ph:'Champion'})}
       </div>
+      <div class="fld mt"><span>Rules</span><div class="seg rules">${['2014','2024'].map(v => `<button class="${c.rules===v?'on':''}" data-act="rules" data-v="${v}">${v} rules</button>`).join('')}</div>
+        <span class="muted small" style="text-transform:none;letter-spacing:0;font-weight:400">${is24(c)
+          ? '2024 Player\'s Handbook: Species, Weapon Mastery, exhaustion −2 per level to d20 rolls, all hit dice back on a long rest.'
+          : '2014 Player\'s Handbook: Race, the 6-step exhaustion table, half your hit dice back on a long rest.'}</span></div>
     </div>
   </div><div class="col">
     <div class="card"><h3>Passive Senses</h3>
@@ -735,7 +952,7 @@ function vStats(c){
         <div><b data-d="pv">${10+skillB(c,'investigation')}</b><span>Investigation</span></div>
       </div>
       <p class="muted small" style="margin:12px 0 0">Tap any bonus to roll it.<span class="edit-only" style="display:inline"> Tap a dot to change proficiency: ○ none → ● proficient → ◉ expertise (skills).</span></p>
-      <div class="edit-only">${chk('joat', c.joat, 'Jack of All Trades (half proficiency on other skills)')}</div>
+      <div class="edit-only">${chk('joat', c.joat, is24(c) ? 'Jack of All Trades (half proficiency on skills you lack)' : 'Jack of All Trades (half proficiency on skills, checks &amp; initiative you lack)')}</div>
     </div>
   </div></div>
   <div class="abwrap">${ABIL.map(block).join('')}</div>`;
@@ -762,7 +979,7 @@ function atkRow(c, a, i){
   return `<div class="item ${open?'open':''}">
     <div class="row">
       <div class="grow">${db.locked ? `<div class="iname">${esc(a.name||'Attack')}</div>` : inp(`attacks.${i}.name`, a.name, {ph:'Attack name', ic:'bare'})}
-        <div class="isub">${esc([a.type, a.notes.split('\n')[0]].filter(Boolean).join(' · '))}</div></div>
+        <div class="isub">${esc([a.type, is24(c) && a.mastery && 'Mastery: ' + a.mastery, a.notes.split('\n')[0]].filter(Boolean).join(' · '))}</div></div>
       <button class="pill" data-act="roll" data-kind="atk" data-i="${i}"><small>Hit</small><span data-d="hit.${i}">${fmt(atkHit(c,a))}</span></button>
       <button class="pill" data-act="roll" data-kind="dmg" data-i="${i}"><small>Dmg</small><span data-d="dmg.${i}">${esc(dmg||'—')}</span></button>
       <button class="chev" data-act="open" data-k="atk${i}" aria-label="Details">${ICON.chev}</button>
@@ -773,7 +990,9 @@ function atkRow(c, a, i){
         ${field('Extra to-hit','attacks.'+i+'.hitMisc',a.hitMisc,{ph:'0 (e.g. +1 weapon)'})}
         ${field('Damage dice','attacks.'+i+'.dice',a.dice,{ph:'1d8'})}
         ${field('Damage type','attacks.'+i+'.type',a.type,{ph:'slashing'})}
+        ${is24(c) ? selField('Weapon mastery','attacks.'+i+'.mastery',a.mastery,[['','None'], ...Object.keys(MASTERY).map(k => [k,k])],{cls:'span2'}) : ''}
       </div>
+      ${is24(c) && a.mastery ? `<div class="condref"><b>${a.mastery}:</b> ${MASTERY[a.mastery]}</div>` : ''}
       <div class="btnrow">${chk('attacks.'+i+'.prof',a.prof,'Proficient')}${chk('attacks.'+i+'.dmgMod',a.dmgMod,'Add ability mod to damage')}</div>
       ${area('attacks.'+i+'.notes',a.notes,{ph:'Notes (range, properties…)',lock:false})}
       <div class="btnrow"><button class="btn small" data-act="roll" data-kind="crit" data-i="${i}">Roll crit damage</button>
@@ -795,12 +1014,15 @@ function vCombat(c){
       ${(num(c.initMisc) || c.initNote) ? `<span class="rnote" style="margin-top:8px">Initiative ${num(c.initMisc) ? fmt(num(c.initMisc)) : ''}${num(c.initMisc) && c.initNote ? ' · ' : ''}${esc(c.initNote)}</span>` : ''}
     </div>
     <div class="card"><h3>Status</h3>
-      <button class="insp ${c.insp?'on':''}" data-act="insp"><span class="star">${c.insp?'★':'☆'}</span> Heroic Inspiration ${c.insp?'— ready!':''}</button>
+      <button class="insp ${c.insp?'on':''}" data-act="insp"><span class="star">${c.insp?'★':'☆'}</span> ${is24(c) ? 'Heroic Inspiration' : 'Inspiration'} ${c.insp?'— ready!':''}</button>
+      ${c.insp ? `<div class="condref">${is24(c) ? 'Spend it to reroll any die you just rolled (you must use the new roll).' : 'Spend it for advantage on one attack roll, saving throw or ability check.'}</div>` : ''}
       <div class="sep" style="margin:12px 0"></div>
       <div class="dsgrid"><span>Death save successes</span><div class="pips">${ds('s')}</div><span>Death save failures</span><div class="pips">${ds('f')}</div></div>
       <div class="sep" style="margin:12px 0"></div>
       <div class="fld"><span>Exhaustion</span><div class="seg">${[0,1,2,3,4,5,6].map(n => `<button class="${c.exhaustion===n?'on':''}" data-act="exh" data-n="${n}">${n}</button>`).join('')}</div></div>
-      <div class="fld mt"><span>Conditions</span><div class="conds">${CONDITIONS.map(k => `<button class="cond ${c.conditions.includes(k)?'on':''}" data-act="cond" data-k="${k}">${cap(k)}</button>`).join('')}</div></div>
+      ${c.exhaustion ? `<div class="condref"><b>Exhaustion ${c.exhaustion}:</b> ${exhText(c)}</div>` : ''}
+      <div class="fld mt"><span>Conditions <small style="text-transform:none;letter-spacing:0">(${c.rules} rules)</small></span><div class="conds">${CONDITIONS.map(k => `<button class="cond ${c.conditions.includes(k)?'on':''}" data-act="cond" data-k="${k}">${cap(k)}</button>`).join('')}</div></div>
+      ${c.conditions.map(k => `<div class="condref"><b>${cap(k)}:</b> ${COND_INFO[c.rules][k]}</div>`).join('')}
     </div>
   </div><div class="col">
     <div class="card"><h3>Attacks <small>tap Hit / Dmg to roll</small></h3>
@@ -1080,9 +1302,12 @@ function render(focusPath){
   let ss = null, se = null;
   try { ss = ae.selectionStart; se = ae.selectionEnd; } catch(e){}
   document.documentElement.dataset.theme = db.theme;
+  $('meta[name="theme-color"]').content = db.theme === 'light' ? '#f2f0eb' : '#121116';   // Safari's bar colour
   document.body.classList.toggle('locked', db.locked);
   $('#chrome').innerHTML = chromeHTML(c);
-  $('#view').innerHTML = (VIEWS[db.tab] || vStats)(c);
+  const banner = needsBackup() ? `<div class="banner"><span class="grow">💾 <b>Time for a backup.</b> ${db.lastBackup ? `Your last one was ${backupAge()}.` : "You haven't made one yet."} Characters only live on this device.</span>
+    <button class="btn small primary" data-act="exportAll">Back up now</button><button class="btn small" data-act="snoozeBackup">Later</button></div>` : '';
+  $('#view').innerHTML = banner + (VIEWS[db.tab] || vStats)(c);
   $$('#view textarea').forEach(grow);
   if(keep){
     const el = $(`#view [data-path="${keep}"]`);
@@ -1096,7 +1321,7 @@ function render(focusPath){
 }
 function derive(c){
   const d = {
-    name:c.name || 'Unnamed', summary:summary(c), pb:fmt(pbOf(c)), init:fmt(initB(c)), ac:num(c.ac), speed:num(c.speed)+' ft',
+    name:c.name || 'Unnamed', summary:summary(c), pb:fmt(pbOf(c)), init:fmt(initB(c)), ac:num(c.ac), speed:effSpeed(c)+' ft',
     hpcur:c.hp.cur, hpmax:c.hp.max, hptemp:c.hp.temp > 0 ? '+'+c.hp.temp : '', hptempL:c.hp.temp > 0 ? '+'+c.hp.temp+' temp' : '',
     pp:10+skillB(c,'perception'), pi:10+skillB(c,'insight'), pv:10+skillB(c,'investigation'),
     dc:spellDC(c) ?? '—', satk:spellAtk(c) == null ? '—' : fmt(spellAtk(c)),
@@ -1141,14 +1366,20 @@ function rollExpr(expr, crit){
   return {total, detail:parts.join(' ')};
 }
 function logRoll(label, total){ ui.log.unshift({label, total, t:new Date()}); ui.log.length = Math.min(ui.log.length, 30); }
-function rollD20(label, bonus){
-  const a = rnd(20), b = rnd(20), tot = a + bonus;
+// kind: 'check' (ability checks, skills, initiative), 'save' or 'atk' — used for exhaustion
+function rollD20(label, bonus, kind){
+  const c = C(), ex = num(c.exhaustion);
+  // 2024: each exhaustion level is −2 to every d20 roll. 2014: levels 1+ give disadvantage on checks, 3+ on attacks & saves.
+  const pen = is24(c) ? 2 * ex : 0;
+  const dis = !is24(c) && ex && kind && (kind === 'check' || ex >= 3);
+  const a = rnd(20), b = rnd(20), m = bonus - pen, tot = a + m;
   const cls = a === 20 ? 'crit' : a === 1 ? 'fumble' : '';
   logRoll(label, tot);
   toast(`<div class="roll ${cls}">
     <div class="rl">${esc(label)}</div><div class="rt">${tot}</div>
-    <div class="rd">d20 <b>${a}</b> ${bonus>=0?'+':'−'} ${Math.abs(bonus)}${a===20?' · <b>NAT 20!</b>':a===1?' · nat 1':''}</div>
-    <div class="rad"><span>Adv <b>${Math.max(a,b)+bonus}</b></span><span>Dis <b>${Math.min(a,b)+bonus}</b></span><span>(2nd d20: ${b})</span></div>
+    <div class="rd">d20 <b>${a}</b> ${bonus>=0?'+':'−'} ${Math.abs(bonus)}${pen ? ` − ${pen} exhaustion` : ''}${a===20?' · <b>NAT 20!</b>':a===1?' · nat 1':''}</div>
+    <div class="rad"><span>Adv <b>${Math.max(a,b)+m}</b></span><span>Dis <b>${Math.min(a,b)+m}</b></span><span>(2nd d20: ${b})</span></div>
+    ${dis ? `<div class="rd">⚠️ Exhaustion ${ex}: use the <b>Dis</b> result</div>` : ''}
   </div>`, 7000);
 }
 function rollDamage(label, expr, crit){
@@ -1160,12 +1391,12 @@ function rollDamage(label, expr, crit){
 function doRoll(D){
   const c = C();
   switch(D.kind){
-    case 'abil': return rollD20(`${ABIL_NAME[D.k]} check`, checkB(c, D.k));
-    case 'save': return rollD20(`${ABIL_NAME[D.k]} save`, saveB(c, D.k));
-    case 'skill': return rollD20(SK[D.k].n, skillB(c, D.k));
-    case 'init': return rollD20('Initiative', initB(c));
-    case 'satk': if(!c.spellAbil) return toast('Pick a spellcasting ability first.'); return rollD20('Spell attack', spellAtk(c));
-    case 'atk': { const a = c.attacks[D.i]; return rollD20(`${a.name || 'Attack'} — to hit`, atkHit(c,a)); }
+    case 'abil': return rollD20(`${ABIL_NAME[D.k]} check`, checkB(c, D.k), 'check');
+    case 'save': return rollD20(`${ABIL_NAME[D.k]} save`, saveB(c, D.k), 'save');
+    case 'skill': return rollD20(SK[D.k].n, skillB(c, D.k), 'check');
+    case 'init': return rollD20('Initiative', initB(c), 'check');
+    case 'satk': if(!c.spellAbil) return toast('Pick a spellcasting ability first.'); return rollD20('Spell attack', spellAtk(c), 'atk');
+    case 'atk': { const a = c.attacks[D.i]; return rollD20(`${a.name || 'Attack'} — to hit`, atkHit(c,a), 'atk'); }
     case 'dmg': case 'crit': { const a = c.attacks[D.i]; const e = dmgExpr(c,a); if(!e) return toast('Set damage dice in the attack details.');
       return rollDamage(`${a.name || 'Attack'} — ${D.kind==='crit'?'CRIT ':''}damage${a.type?' ('+a.type+')':''}`, e, D.kind === 'crit'); }
   }
@@ -1178,6 +1409,7 @@ function applyHP(kind, n){
   const c = C();
   n = Math.abs(num(n));
   if(!n && kind !== 'temp') return false;
+  snapshot(kind === 'dmg' ? `${n} damage` : kind === 'heal' ? `healing ${n}` : 'the temp HP change');
   let msg = '';
   if(kind === 'dmg'){
     const absorbed = Math.min(c.hp.temp, n);
@@ -1185,7 +1417,7 @@ function applyHP(kind, n){
     const rest = n - absorbed;
     c.hp.cur = Math.max(0, c.hp.cur - rest);
     msg = `−${n} HP${absorbed ? ` (${absorbed} from temp)` : ''} → ${c.hp.cur}/${c.hp.max}`;
-    if(c.conc) msg += `<br><b>Concentration save:</b> CON DC ${Math.max(10, Math.floor(n/2))} (${esc(c.conc)})`;
+    if(c.conc) msg += `<br><b>Concentration save:</b> CON DC ${Math.min(is24(c) ? 30 : 99, Math.max(10, Math.floor(n/2)))} (${esc(c.conc)})`;
     if(c.hp.cur === 0) msg += `<br><b>You're down!</b> Start rolling death saves.`;
   } else if(kind === 'heal'){
     if(c.hp.cur === 0) c.death = {s:0, f:0};
@@ -1195,7 +1427,7 @@ function applyHP(kind, n){
     c.hp.temp = n;
     msg = `Temp HP set to ${n}`;
   }
-  touch(); render(); toast(msg, 4500);
+  touch(); render(); toast(msg + UNDO, 6000);
   return true;
 }
 
@@ -1209,10 +1441,29 @@ function modal(title, body, kind){
     <div class="mbody">${body}</div></div>`;
   m.dataset.kind = kind || '';
   m.classList.add('show');
-  document.body.classList.add('noscroll');
+  if(!document.body.classList.contains('noscroll')){   // pin the page so it can't scroll behind the sheet (iOS)
+    lockY = scrollY; document.body.style.top = -lockY + 'px'; document.body.classList.add('noscroll');
+  }
 }
-function closeModal(){ const m = $('#modal'); m.classList.remove('show'); m.innerHTML = ''; m.dataset.kind = ''; document.body.classList.remove('noscroll'); }
+let lockY = 0;
+function closeModal(){
+  const m = $('#modal'); m.classList.remove('show'); m.innerHTML = ''; m.dataset.kind = '';
+  if(document.body.classList.contains('noscroll')){ document.body.classList.remove('noscroll'); document.body.style.top = ''; scrollTo(0, lockY); }
+  if(askResolve){ const r = askResolve; askResolve = null; r(false); }   // a dismissed question counts as "no"
+}
 const modalKind = () => $('#modal').classList.contains('show') ? $('#modal').dataset.kind : '';
+
+// In-app yes/no question (replaces the browser's "site says…" popups). Resolves true/false.
+let askResolve = null;
+function ask(title, html, okLabel, o={}){
+  return new Promise(res => {
+    if(askResolve) askResolve(false);
+    modal(esc(title), `<div class="askbody">${html}</div>
+      <div class="btnrow mt"><button class="btn" data-act="askNo">${o.cancel || 'Cancel'}</button>
+      <button class="btn ${o.danger ? 'bad' : 'primary'}" data-act="askYes">${okLabel}</button></div>`, 'ask');
+    askResolve = res;
+  });
+}
 
 function hpModal(){
   modal('Hit Points', `<div class="card" style="border:0;padding:0">${hpBlock(C(), true)}</div>`, 'hp');
@@ -1234,7 +1485,7 @@ function bonusModal(kind, k){
     const p = kind === 'skill' ? num(c.skills[k]) : (c.saves[k] ? 1 : 0);
     const profLabel = p === 2 ? 'Expertise' : p === 1 ? 'Proficiency' : (kind === 'skill' && c.joat) ? 'Jack of All Trades' : 'Proficiency (not proficient)';
     profRow = `<div><span>${profLabel}</span><b>${fmt(kind === 'skill' ? skillProfB(c,k) : saveProfB(c,k))}</b></div>`;
-  }
+  } else if(joatChk(c)) profRow = `<div><span>Jack of All Trades</span><b>${fmt(joatChk(c))}</b></div>`;
   const misc = num(getPath(c, B.misc(k))), note = getPath(c, B.note(k)) || '';
   const total = kind === 'skill' ? skillB(c,k) : kind === 'save' ? saveB(c,k) : kind === 'check' ? checkB(c,k) : initB(c);
   const tip = kind === 'check' ? `<p class="muted small" style="margin:10px 0 0">Applies to plain ${ABIL_NAME[k]} checks. Skills and saves have their own ± buttons.</p>` : '';
@@ -1252,7 +1503,7 @@ function bonusModal(kind, k){
 function charsModal(){
   const rows = db.order.map(id => { const ch = db.chars[id]; return `
     <div class="crow ${id===db.cur?'cur':''}">
-      <button class="cmain" data-act="switch" data-id="${id}"><b>${esc(ch.name||'Unnamed')}</b><small>${esc(summary(ch))}</small></button>
+      <button class="cmain" data-act="switch" data-id="${id}" style="flex-direction:row;align-items:center;gap:10px">${avatar(ch,'sm')}<span style="display:flex;flex-direction:column;min-width:0"><b>${esc(ch.name||'Unnamed')}</b><small>${esc(summary(ch))}</small></span></button>
       <button class="ibtn" data-act="exportOne" data-id="${id}" title="Export / send to another device">${ICON.share}</button>
       <button class="ibtn" data-act="dup" data-id="${id}" title="Duplicate">${ICON.copy}</button>
       <button class="ibtn danger" data-act="delChar" data-id="${id}" title="Delete">${ICON.trash}</button>
@@ -1272,10 +1523,12 @@ function menuModal(){
     <button class="btn" data-act="rest" data-k="short">☕ Short rest</button>
     <button class="btn" data-act="rest" data-k="long">🌙 Long rest</button>
     <button class="btn" data-act="theme">${db.theme==='dark' ? '☀️ Light theme' : '🌑 Dark theme'}</button>
+    ${canWake ? `<button class="btn" data-act="awake">💡 Keep screen on<span class="state ${db.awake?'on':''}">${db.awake ? 'On' : 'Off'}</span></button>` : ''}
+    <button class="btn" data-act="exportAll">💾 Back up all characters<span class="state">last: ${backupAge()}</span></button>
     <button class="btn" data-act="chars">👥 Characters, import &amp; export</button>
     <button class="btn" data-act="help">📱 Use on iPhone / iPad</button>
   </div>
-  <p class="muted small">Everything saves automatically on this device as you type — no internet needed. Use “Back up all” in Characters now and then to keep a copy.</p>`, 'menu');
+  <p class="muted small">Everything saves automatically on this device as you type, no internet needed. Back up now and then to keep a copy somewhere safe.</p>`, 'menu');
 }
 function diceModal(){
   const log = ui.log.map(r => `<div><span>${esc(r.label)}</span><b>${r.total}</b></div>`).join('');
@@ -1293,7 +1546,8 @@ function helpModal(){
     <p>To put it on your iPhone/iPad, the folder has to be put online <b>once</b> (free, takes about 5 min). The steps are in <b>README.md</b> in the app folder under “Put it on your iPhone / iPad”. After that the phone version works with no internet.</p>`;
   else if(ios) status = `<p><b>Install it now:</b></p><ol><li>In Safari, tap the <b>Share</b> button (square with arrow).</li><li>Choose <b>Add to Home Screen</b> → <b>Add</b>.</li><li>Open it from the new home-screen icon. It now works offline.</li></ol>`;
   else status = `<p>Open this page in Safari on your iPhone/iPad and tap <b>Share → Add to Home Screen</b>. On a computer you can install it from the browser's address bar.</p>`;
-  modal('Use on iPhone / iPad', `<div class="help">${status}
+  const warn = (standalone || ios) ? `<p>⚠️ <b>Deleting the home-screen icon also deletes the characters saved in it.</b> Back up first (Menu → Back up all characters).</p>` : '';
+  modal('Use on iPhone / iPad', `<div class="help">${status}${warn}
     <p><b>Moving a character between devices</b></p>
     <ol><li>Tap the character name → ${ICON.share.replace('<svg','<svg style="width:14px;height:14px;vertical-align:-2px"')} on that character.</li>
     <li>Send the file however you like (AirDrop, email, iCloud Drive, OneDrive, a message to yourself).</li>
@@ -1305,21 +1559,25 @@ function helpModal(){
    Import / export
    ========================================================= */
 const fileName = s => (s || 'character').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_') || 'character';
-const pack = list => JSON.stringify({app:'dnd-sheets', v:1, exported:new Date().toISOString(), characters:list});
+// noPics: leave portraits out (keeps "Copy as code" short enough to paste into a message)
+const pack = (list, noPics) => JSON.stringify({app:'dnd-sheets', v:1, exported:new Date().toISOString(), characters:list},
+  (k, v) => k === 'portrait' && (noPics || v === 'idb') ? '' : v);
 async function exportFile(list, name){
   const data = pack(list);
   const file = new File([data], name, {type:'application/json'});
   if(isTouch && navigator.canShare && navigator.canShare({files:[file]})){
-    try { await navigator.share({files:[file], title:name}); return; }
-    catch(e){ if(e.name === 'AbortError') return; }
+    try { await navigator.share({files:[file], title:name}); return true; }
+    catch(e){ if(e.name === 'AbortError') return false; }
   }
   const url = URL.createObjectURL(file);
   const a = document.createElement('a'); a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
   toast(`Saved <b>${esc(name)}</b> to your Downloads.`);
+  return true;
 }
-function importText(txt){
+function markBackedUp(all){ if(all){ db.lastBackup = Date.now(); saveNow(); render(); } }
+async function importText(txt){
   let data;
   try { data = JSON.parse(String(txt).trim()); } catch(e){ return toast("That isn't a character file or code."); }
   let list = Array.isArray(data) ? data : Array.isArray(data.characters) ? data.characters : [data];
@@ -1328,7 +1586,11 @@ function importText(txt){
   let n = 0, last = null;
   for(const raw of list){
     const ch = normalize(raw);
-    if(db.chars[ch.id] && !confirm(`"${db.chars[ch.id].name}" is already on this device.\n\nOK = replace it with the imported version\nCancel = keep both`)) ch.id = uid();
+    if(ch.portrait === 'idb') ch.portrait = '';
+    if(db.chars[ch.id]){
+      const replace = await ask('Already on this device', `<b>${esc(db.chars[ch.id].name)}</b> is already here. Replace it with the imported version, or keep both?`, 'Replace', {cancel:'Keep both'});
+      if(!replace) ch.id = uid();
+    }
     if(!db.order.includes(ch.id)) db.order.push(ch.id);
     db.chars[ch.id] = ch; last = ch.id; n++;
   }
@@ -1343,6 +1605,26 @@ async function copyText(t){
     ta.remove(); return ok;
   }
 }
+// Portrait: keep the whole picture (it's cropped to a circle only for display), up to 1600px on its longest side.
+// If this device has no photo storage (IndexedDB), fall back to 512px so it can't crowd out the character sheets.
+$('#photoIn').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if(!f) return;
+  const c = C(), url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, (idbOK ? 1600 : 512) / Math.max(w, h));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+    const g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);   // transparent PNGs get a white background, not black
+    g.drawImage(img, 0, 0, cv.width, cv.height);
+    URL.revokeObjectURL(url);
+    c.portrait = cv.toDataURL('image/jpeg', idbOK ? 0.88 : 0.8);
+    touch(); render(); toast(`Portrait saved (${cv.width}×${cv.height}). Tap it to see it full size.`);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast("Couldn't read that picture. Try a JPG or PNG."); };
+  img.src = url;
+});
 $('#fileIn').addEventListener('change', e => {
   const f = e.target.files[0]; if(!f) return;
   const r = new FileReader(); r.onload = () => importText(r.result); r.readAsText(f);
@@ -1380,7 +1662,7 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-act
 let toastT;
 function toast(html, ms=3500){ const t = $('#toast'); t.innerHTML = html; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
 
-const EDIT_ACTS = new Set(['save','skill','del','add','step']);
+const EDIT_ACTS = new Set(['save','skill','del','add','step','rules','photo','photoDel']);
 function run(el){
   const act = el.dataset.act, D = el.dataset, c = C();
   if(db.locked && EDIT_ACTS.has(act) && !(act === 'add' && D.k === 'items') && !((act === 'add' || act === 'del') && D.k === 'npcs') &&!(act === 'step' && /^(features\.\d+\.used|spellPts\.used)$/.test(D.path))){
@@ -1407,13 +1689,31 @@ function run(el){
       touch(); render(`${k}.${i}.name`); break;
     }
     case 'del': {
-      const it = c[D.k][D.i];
-      if(!confirm(`Delete "${it.name || 'this entry'}"?`)) return;
+      const it = c[D.k][D.i], name = it.name || 'entry';
+      snapshot(`deleting ${name}`);
       c[D.k].splice(+D.i, 1);
       const pre = {attacks:'atk', spells:'sp', items:'it', features:'ft', npcs:'npc'}[D.k];
       [...ui.open].forEach(k => { if(k.startsWith(pre)) ui.open.delete(k); });
-      touch(); render(); break;
+      touch(); render(); toast(`Deleted <b>${esc(name)}</b>.${UNDO}`, 6000); break;
     }
+    case 'undo': {
+      if(!undoSnap || !db.chars[undoSnap.id]) return toast('Nothing to undo.');
+      db.chars[undoSnap.id] = normalize(JSON.parse(undoSnap.data)); db.cur = undoSnap.id;
+      const label = undoSnap.label; undoSnap = null;
+      touch(); render(); if(modalKind() === 'hp') hpModal();
+      toast(`↩︎ Undid ${esc(label)}.`); break;
+    }
+    case 'askYes': case 'askNo': { const r = askResolve; askResolve = null; closeModal(); if(r) r(act === 'askYes'); break; }
+    case 'awake': {
+      db.awake = !db.awake; saveNow();
+      if(db.awake) requestWake().then(() => toast(wakeLock ? '☀️ Screen will stay on while the app is open.' : 'Screen-on is set: it kicks in on your next tap.'));
+      else { if(wakeLock) wakeLock.release(); wakeLock = null; toast('Screen can sleep normally again.'); }
+      menuModal(); break;
+    }
+    case 'snoozeBackup': db.backupSnooze = Date.now() + 7*DAY; saveNow(); render(); toast('OK, I\'ll remind you again in a week.'); break;
+    case 'photo': $('#photoIn').click(); break;
+    case 'photoDel': c.portrait = ''; touch(); render(); break;
+    case 'reload': location.reload(); break;
     case 'pip': {
       const max = num(D.max), used = num(getPath(c, D.path));
       setPath(c, D.path, clamp(used + (D.filled === '1' ? 1 : -1), 0, max));
@@ -1491,20 +1791,31 @@ function run(el){
     case 'help': helpModal(); break;
     case 'chars': charsModal(); break;
     case 'switch': db.cur = D.id; ui.open.clear(); saveNow(); closeModal(); render(); scrollTo(0,0); break;
-    case 'newChar': { const ch = newChar(); db.chars[ch.id] = ch; db.order.push(ch.id); db.cur = ch.id; db.locked = false; db.tab = 'stats'; ui.open.clear(); saveNow(); closeModal(); render('name'); break; }
+    case 'rules': {
+      if(c.rules === D.v) return;
+      c.rules = D.v; touch(); render();
+      toast(D.v === '2024' ? '📘 Using the <b>2024</b> rules for this character.' : '📕 Using the <b>2014</b> rules for this character.');
+      break;
+    }
+    case 'pview': if(c.portrait.startsWith('data:')) modal(esc(c.name || 'Portrait'), `<img class="pview" src="${esc(c.portrait)}" alt="">`, 'pview'); break;
+    case 'newChar': { const ch = newChar(); ch.rules = c.rules;   // new characters start on the same rules as the current one
+      db.chars[ch.id] = ch; db.order.push(ch.id); db.cur = ch.id; db.locked = false; db.tab = 'stats'; ui.open.clear(); saveNow(); closeModal(); render('name'); break; }
     case 'dup': { const ch = normalize(JSON.parse(JSON.stringify(db.chars[D.id]))); ch.id = uid(); ch.name += ' (copy)'; db.chars[ch.id] = ch; db.order.splice(db.order.indexOf(D.id)+1, 0, ch.id); saveNow(); charsModal(); break; }
     case 'delChar': {
-      const ch = db.chars[D.id];
-      if(!confirm(`Delete "${ch.name}" from this device?\n\nThis can't be undone (export it first if you want a copy).`)) return;
-      delete db.chars[D.id]; db.order = db.order.filter(x => x !== D.id);
-      if(!db.order.length){ const n = newChar(); db.chars[n.id] = n; db.order.push(n.id); }
-      if(!db.chars[db.cur]) db.cur = db.order[0];
-      saveNow(); render(); charsModal(); break;
+      const id = D.id, ch = db.chars[id];
+      ask('Delete character?', `Delete <b>${esc(ch.name || 'Unnamed')}</b> from this device? This can't be undone.<br><span class="muted small">Tip: export it first if you might want it back.</span>`, 'Delete', {danger:true}).then(yes => {
+        if(!yes) return charsModal();
+        delete db.chars[id]; db.order = db.order.filter(x => x !== id);
+        if(!db.order.length){ const n = newChar(); db.chars[n.id] = n; db.order.push(n.id); }
+        if(!db.chars[db.cur]) db.cur = db.order[0];
+        undoSnap = null; saveNow(); render(); charsModal();
+      });
+      break;
     }
-    case 'exportOne': { const ch = db.chars[D.id]; exportFile([ch], fileName(ch.name) + '.json'); break; }
-    case 'exportAll': exportFile(db.order.map(id => db.chars[id]), `dnd-backup-${new Date().toISOString().slice(0,10)}.json`); break;
+    case 'exportOne': { const ch = db.chars[D.id]; exportFile([ch], fileName(ch.name) + '.json').then(ok => ok && db.order.length === 1 && markBackedUp(true)); break; }
+    case 'exportAll': exportFile(db.order.map(id => db.chars[id]), `dnd-backup-${new Date().toISOString().slice(0,10)}.json`).then(ok => ok && markBackedUp(true)); break;
     case 'import': $('#fileIn').click(); break;
-    case 'copyCode': copyText(pack([c])).then(ok => toast(ok ? `Copied <b>${esc(c.name)}</b> as code. Paste it on your other device with <b>Paste code</b>.` : 'Copy failed on this device — use Export instead.', 5000)); break;
+    case 'copyCode': copyText(pack([c], true)).then(ok => toast(ok ? `Copied <b>${esc(c.name)}</b> as code. Paste it on your other device with <b>Paste code</b>.${c.portrait ? ' (The portrait isn\'t included: use Export to bring it along.)' : ''}` : 'Copy failed on this device — use Export instead.', 6000)); break;
     case 'pasteImport':
       modal('Paste character code', `<textarea class="f code" id="pasteBox" placeholder="Paste the code here"></textarea><button class="btn primary block mt" data-act="doPaste">Import</button>`, 'paste');
       break;
@@ -1512,24 +1823,25 @@ function run(el){
   }
 }
 
+// Rests happen right away (no "are you sure?"): an Undo button in the message covers accidental taps.
 function doRest(kind){
   const c = C();
+  snapshot(kind === 'short' ? 'the short rest' : 'the long rest');
   if(kind === 'short'){
-    if(!confirm('Take a short rest?\n\n• Short-rest features recharge\n• Pact slots recharge\n\n(Spend hit dice on the Combat tab to heal.)')) return;
     c.features.forEach(f => { if(f.recharge === 'short') f.used = 0; });
     c.pact.used = 0;
     touch(); closeModal(); render();
-    toast('☕ Short rest done. Spend hit dice on the Combat tab to heal.', 5000);
+    toast(`☕ Short rest: short-rest features &amp; pact slots recharged. Spend hit dice on the Combat tab to heal.${UNDO}`, 7000);
   } else {
-    if(!confirm('Take a long rest?\n\n• HP to max, temp HP cleared\n• All spell slots, spell points & features recharge\n• Regain half your hit dice\n• Exhaustion −1, death saves reset')) return;
     const lvl = clamp(num(c.level)||1, 1, 20);
     c.hp.cur = c.hp.max; c.hp.temp = 0;
     c.slots.forEach(s => s.used = 0); c.pact.used = 0; c.spellPts.used = 0;
     c.features.forEach(f => { if(f.recharge) f.used = 0; });
-    c.hdUsed = Math.max(0, num(c.hdUsed) - Math.max(1, Math.floor(lvl/2)));
+    // 2014: regain half your hit dice (at least 1). 2024: regain all of them.
+    c.hdUsed = is24(c) ? 0 : Math.max(0, num(c.hdUsed) - Math.max(1, Math.floor(lvl/2)));
     c.death = {s:0, f:0}; c.exhaustion = Math.max(0, c.exhaustion - 1); c.conc = '';
     touch(); closeModal(); render();
-    toast('🌙 Long rest done — you\'re refreshed.', 4000);
+    toast(`🌙 Long rest: HP, spell slots, spell points &amp; features restored; ${is24(c) ? 'all' : 'half'} your hit dice back.${UNDO}`, 7000);
   }
 }
 
@@ -1537,9 +1849,19 @@ function doRest(kind){
    Start
    ========================================================= */
 render();
+loadPortraits();
 if(!storageOK) toast('⚠️ This browser is blocking storage — changes won\'t be saved. Export your character!', 8000);
 if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+requestWake();
+if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  // When a newer version of the app has been downloaded, offer a reload (not on the very first install)
+  let hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(hadController) toast(`✨ A new version of the app is ready.<button class="undo" data-act="reload">Reload</button>`, 15000);
+    hadController = true;
+  });
+}
 </script>
 </body>
 </html>
